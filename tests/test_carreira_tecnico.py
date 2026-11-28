@@ -1,4 +1,4 @@
-"""Carreira de técnico (diretoria, reputação, vagas, ofertas, candidaturas, demissão), várias equipes por jogador
+"""Carreira de diretor de equipe (diretoria, reputação, vagas, ofertas, candidaturas, demissão), várias equipes por jogador
 (uma por categoria) e contas do multijogador."""
 import copy
 import os
@@ -50,7 +50,7 @@ class TestDiretoria(unittest.TestCase):
         abertas = {(v["categoria"], v["equipe"]) for v in gerencia.vagas(st)}
         self.assertNotIn((ALFA, "nordwind"), abertas)              # a do jogador nunca vira vaga
         self.assertGreater(len([1 for c, _ in abertas if c == ALFA]), 3)
-        self.assertTrue(any("MERCADO DE TÉCNICOS" in n["texto"] for n in st["noticias"]))
+        self.assertTrue(any("MERCADO DE DIRETORES DE EQUIPE" in n["texto"] for n in st["noticias"]))
 
     def test_desligada_nao_faz_nada(self):
         st = jogo(carreira=False)

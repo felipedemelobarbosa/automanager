@@ -156,7 +156,7 @@ class TelaSelecaoEquipe(tk.Frame):
         else:
             w.Botao(rod, "< Menu inicial", app.menu_inicial, largura=12).pack(side="left")
             self.v_carreira = tk.BooleanVar(value=True)
-            ttk.Checkbutton(rod, text="Carreira de técnico (diretoria, reputação, vagas e demissão)",
+            ttk.Checkbutton(rod, text="Carreira de diretor de equipe (diretoria, reputação, vagas e demissão)",
                             variable=self.v_carreira).pack(side="left", padx=12)
         w.Botao(rod, "Assumir equipe", self.assumir, largura=14).pack(side="right", padx=2)
         w.Botao(rod, "Criar minha equipe...", self.criar, largura=18).pack(side="right", padx=2)

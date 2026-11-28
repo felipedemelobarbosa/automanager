@@ -32,7 +32,7 @@ def avancar_semana(st, rng=random):
     mercado.rotina_partes(st, rng)
     mercado.rotina_pilotos(st, rng)
     mercado.rotina_patrocinadores(st, rng)
-    gerencia.semanal(st, rng)                         # carreira de técnico: vagas, ofertas, candidaturas
+    gerencia.semanal(st, rng)                         # carreira de diretor de equipe: vagas, ofertas, candidaturas
     st["semana"] += 1
     if st["semana"] > SEMANAS_POR_TEMPORADA:
         nova_temporada(st, rng)
@@ -200,7 +200,7 @@ def nova_temporada(st, rng=random):
             noticia(st, f"{c['categoria']['nome']} {ano_ant}: {final['pilotos'][0]['nome']} é o campeão "
                         f"({final['pilotos'][0]['pontos']} pts); {final['equipes'][0]['nome']} vence entre as equipes.",
                     cid, "resultado")
-    gerencia.virada(st, ano_ant)                      # carreira de técnico: reputação, demissões, mudanças
+    gerencia.virada(st, ano_ant)                      # carreira de diretor de equipe: reputação, demissões, mudanças
     st["ano"] += 1
     st["semana"] = 1
     for c in st["categorias"].values():               # motores novos e cota zerada a cada temporada

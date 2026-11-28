@@ -1,21 +1,21 @@
-"""Carreira de técnico: expectativa da diretoria, reputação, vagas, ofertas, candidaturas e demissão.
+"""Carreira de diretor de equipe: expectativa da diretoria, reputação, vagas, ofertas, candidaturas e demissão.
 
 Ligada por jogo (st["carreira_tecnico"] = True; novos jogos e ligas perguntam, padrão ligado).
 
 - Diretoria: no início de cada temporada cada equipe recebe uma meta (posição esperada no campeonato de equipes),
   pela força relativa na categoria (orçamento previsto e nota do carro). Temporada "ruim" = terminar mais de
   max(2, 25% do grid de equipes) posições abaixo da meta.
-- Reputação do técnico (0-100, começa em 50): sobe ou desce com o resultado contra a meta (±10 por temporada no
+- Reputação do diretor de equipe (0-100, começa em 50): sobe ou desce com o resultado contra a meta (±10 por temporada no
   máximo), títulos de equipe (+6) e de piloto (+4); vale para qualquer categoria (as de tier menor pesam 0,7).
 - Janela de transferências (semana 40 até o fim da temporada): na semana 40 a diretoria de cada equipe da IA que
-  está bem abaixo da meta abre a vaga (70%; sem crise, 5% – o técnico sai). Só vagas abertas podem ser ocupadas.
+  está bem abaixo da meta abre a vaga (70%; sem crise, 5% – o diretor de equipe sai). Só vagas abertas podem ser ocupadas.
   Cada vaga exige uma reputação mínima (equipes fortes de categorias de topo exigem mais). Nas semanas 40, 44 e 48
-  as equipes com vaga fazem ofertas aos técnicos com reputação suficiente; o técnico também pode se candidatar
+  as equipes com vaga fazem ofertas aos diretores de equipe com reputação suficiente; o diretor de equipe também pode se candidatar
   (resposta na semana seguinte; com mais de um candidato, vence a maior reputação). Oferta aceita ou candidatura
   aprovada = acordo, que vale na virada da temporada (no multijogador, depois de aprovado pelo comissário).
-- Uma equipe por categoria: ao aceitar, o técnico escolhe qual equipe deixa (obrigatório se já tem uma na
+- Uma equipe por categoria: ao aceitar, o diretor de equipe escolhe qual equipe deixa (obrigatório se já tem uma na
   categoria da vaga; senão pode somar a equipe nova às que já tem).
-- Demissão: duas temporadas ruins seguidas na mesma equipe. Sem nenhuma equipe e sem acordo, o técnico recebe uma
+- Demissão: duas temporadas ruins seguidas na mesma equipe. Sem nenhuma equipe e sem acordo, o diretor de equipe recebe uma
   vaga numa categoria inferior (tier maior); sem categoria inferior, a equipe mais fraca da IA na mesma.
 """
 import random as _random
@@ -41,7 +41,7 @@ def _chave(cid, eid):
     return f"{cid}/{eid}"
 
 
-# ---------------------------------------------------------------- técnicos (um jogador ou contas do multijogador)
+# ---------------------------------------------------------------- diretores de equipe (um jogador ou contas do multijogador)
 equipes_do_usuario = state.equipes_do_usuario
 
 
@@ -60,13 +60,6 @@ def contas(st):
         if not j.get("eliminado") and j.get("equipe"):
             d["equipes"].append((j["categoria"], j["equipe"]))
     return out
-
-
-def _nome(st, d, maiuscula=False):
-    """Nome do técnico nas notícias: 'você' no jogo de um jogador."""
-    if st.get("multiplayer"):
-        return d["nome"]
-    return "Você" if maiuscula else "você"
 
 
 def conta_da_equipe(st, cid, eid):
@@ -175,14 +168,14 @@ def _abrir_vagas(st, rng):
             if (cid, eq["id"]) in humanas:
                 if crise and m.get("ruins", 0) >= TEMPORADAS_PARA_DEMISSAO - 1:
                     noticia(st, f"A diretoria da {eq['nome']} está insatisfeita: meta {m['meta']}º lugar, equipe em "
-                                f"{pos}º. Outra temporada assim e o técnico é demitido.", cid, "usuario",
+                                f"{pos}º. Outra temporada assim e o diretor de equipe é demitido.", cid, "usuario",
                             equipe=eq["id"])
                 continue
             if rng.random() < (0.7 if crise else 0.05):
                 g["vagas"][_chave(cid, eq["id"])] = {"categoria": cid, "equipe": eq["id"], "ano": st["ano"],
                                                      "requisito": requisito(st, cid, eq["id"])}
-                motivo = f"abaixo da meta ({pos}º, meta {m['meta']}º)" if crise else "o técnico deixa a equipe"
-                noticia(st, f"MERCADO DE TÉCNICOS: a {eq['nome']} abre a vaga de técnico para {st['ano'] + 1} "
+                motivo = f"abaixo da meta ({pos}º, meta {m['meta']}º)" if crise else "o diretor de equipe deixa a equipe"
+                noticia(st, f"MERCADO DE DIRETORES DE EQUIPE: a {eq['nome']} abre a vaga de diretor de equipe para {st['ano'] + 1} "
                             f"({motivo}). Reputação exigida: {requisito(st, cid, eq['id']):.0f}.", cid, "contrato")
 
 
@@ -213,9 +206,14 @@ def _fazer_ofertas(st, rng):
                                  "ano": st["ano"], "semana": st["semana"]})
             eq = st["categorias"][v["categoria"]]["equipes"][v["equipe"]]
             cid0, eid0 = d["equipes"][0]
-            noticia(st, f"OFERTA: a {eq['nome']} ({st['categorias'][v['categoria']]['categoria']['nome']}) quer "
-                        f"{_nome(st, d)} como técnico em {st['ano'] + 1}. Veja em Carreira > Técnico.", cid0, "usuario",
-                    equipe=eid0)
+            cat_v = st["categorias"][v["categoria"]]["categoria"]["nome"]
+            if st.get("multiplayer"):
+                txt = (f"OFERTA: a {eq['nome']} ({cat_v}) quer {d['nome']} como diretor de equipe em {st['ano'] + 1}. "
+                       f"Veja em Carreira > Diretor de equipe.")
+            else:
+                txt = (f"OFERTA: a {eq['nome']} ({cat_v}) quer você como diretor de equipe em {st['ano'] + 1}. Veja em "
+                       f"Carreira > Diretor de equipe.")
+            noticia(st, txt, cid0, "usuario", equipe=eid0)
 
 
 def ofertas(st, conta):
@@ -232,7 +230,7 @@ def acordos(st, conta=None):
 
 
 def saidas_possiveis(st, conta, cid):
-    """Equipes que o técnico pode deixar ao assumir uma vaga na categoria `cid` (None = soma a equipe nova)."""
+    """Equipes que o diretor de equipe pode deixar ao assumir uma vaga na categoria `cid` (None = soma a equipe nova)."""
     eqs = contas(st)[conta]["equipes"]
     mesma = [e for e in eqs if e[0] == cid]
     return mesma if mesma else [None] + eqs
@@ -240,9 +238,9 @@ def saidas_possiveis(st, conta, cid):
 
 def _validar(st, conta, cid, eid, sai):
     if not ativo(st):
-        return "A carreira de técnico está desligada neste jogo."
+        return "A carreira de diretor de equipe está desligada neste jogo."
     if not st["semana"] >= SEMANA_JANELA:
-        return f"A janela de transferências de técnicos abre na semana {SEMANA_JANELA}."
+        return f"A janela de transferências de diretores de equipe abre na semana {SEMANA_JANELA}."
     if not _vaga(st, cid, eid):
         return "Esta vaga não está mais aberta."
     if acordos(st, conta):
@@ -285,10 +283,10 @@ def _acordo(st, conta, cid, eid, sai):
     eq = st["categorias"][cid]["equipes"][eid]
     cid0, eid0 = (d["equipes"] or [(cid, None)])[0]
     if mp:
-        noticia(st, f"ACORDO: {d['nome']} será o técnico da {eq['nome']} em {st['ano'] + 1}. Aguarda a aprovação do "
+        noticia(st, f"ACORDO: {d['nome']} será o diretor de equipe da {eq['nome']} em {st['ano'] + 1}. Aguarda a aprovação do "
                     f"comissário.", cid0, "usuario", equipe=eid0)
     else:
-        noticia(st, f"ACORDO: você será o técnico da {eq['nome']} em {st['ano'] + 1}.", cid0, "usuario", equipe=eid0)
+        noticia(st, f"ACORDO: você será o diretor de equipe da {eq['nome']} em {st['ano'] + 1}.", cid0, "usuario", equipe=eid0)
 
 
 def _responder_candidaturas(st):
@@ -310,8 +308,9 @@ def _responder_candidaturas(st):
                 _acordo(st, c["conta"], cid, eid, c["sai"])
             elif d["equipes"]:
                 cid0, eid0 = d["equipes"][0]
-                noticia(st, f"A {eq['nome']} recusa a candidatura de {_nome(st, d)} para técnico.", cid0, "usuario",
-                        equipe=eid0)
+                txt = f"A {eq['nome']} recusa a candidatura de {d['nome']} para diretor de equipe." if \
+                    st.get("multiplayer") else f"A {eq['nome']} recusa a sua candidatura para diretor de equipe."
+                noticia(st, txt, cid0, "usuario", equipe=eid0)
 
 
 # ---------------------------------------------------------------- comissário (multijogador)
@@ -323,7 +322,7 @@ def aprovar(st, indice, sim=True):
     cid0, eid0 = (d["equipes"] or [(a["categoria"], None)])[0]
     if sim:
         a["aprovado"] = True
-        noticia(st, f"O comissário aprova: {d['nome']} será o técnico da {eq['nome']} em {st['ano'] + 1}.", cid0,
+        noticia(st, f"O comissário aprova: {d['nome']} será o diretor de equipe da {eq['nome']} em {st['ano'] + 1}.", cid0,
                 "usuario", equipe=eid0)
     else:
         del g["acordos"][indice]
@@ -388,8 +387,13 @@ def virada(st, ano):
                 eq["diretoria"]["ruins"] = 0
                 transferir(st, conta, (cid, eid), None)
                 mudancas.append((conta, (cid, eid), None))
-                noticia(st, f"DEMISSÃO: a diretoria da {eq['nome']} demite {_nome(st, d)} depois de "
-                            f"{TEMPORADAS_PARA_DEMISSAO} temporadas abaixo da meta.", cid, "usuario", equipe=eid)
+                if st.get("multiplayer"):
+                    txt = (f"DEMISSÃO: a diretoria da {eq['nome']} demite {d['nome']} depois de "
+                           f"{TEMPORADAS_PARA_DEMISSAO} temporadas abaixo da meta.")
+                else:
+                    txt = (f"DEMISSÃO: a diretoria da {eq['nome']} demite você depois de {TEMPORADAS_PARA_DEMISSAO} "
+                           f"temporadas abaixo da meta.")
+                noticia(st, txt, cid, "usuario", equipe=eid)
                 if not contas(st)[conta]["equipes"]:
                     nova = vaga_inferior(st, cid, eid)
                     if nova:
@@ -397,7 +401,7 @@ def virada(st, ano):
                         mudancas.append((conta, None, nova))
                         neq = st["categorias"][nova[0]]["equipes"][nova[1]]
                         quem_rec = d["nome"] if st.get("multiplayer") else "Você"
-                        noticia(st, f"{quem_rec} recomeça como técnico da {neq['nome']} "
+                        noticia(st, f"{quem_rec} recomeça como diretor de equipe da {neq['nome']} "
                                     f"({st['categorias'][nova[0]]['categoria']['nome']}).", nova[0], "usuario",
                                 equipe=nova[1])
                     else:
@@ -407,7 +411,7 @@ def virada(st, ano):
 
 
 def vaga_inferior(st, cid, eid_saiu):
-    """(cid, eid) para um técnico demitido: equipe da IA numa categoria inferior (a de tier logo abaixo; a mais
+    """(cid, eid) para um diretor de equipe demitido: equipe da IA numa categoria inferior (a de tier logo abaixo; a mais
     fraca pela meta). Sem categoria inferior, a mais fraca da IA na mesma categoria."""
     humanas = {e for d in contas(st).values() for e in d["equipes"]}
     tier = _tier(st, cid)
@@ -430,7 +434,7 @@ def _sem_equipe(st, conta):
 
 
 def transferir(st, conta, sai, entra):
-    """Troca de equipe de um técnico: `sai` deixa de ser dele (volta à IA), `entra` passa a ser. Um dos dois pode
+    """Troca de equipe de um diretor de equipe: `sai` deixa de ser dele (volta à IA), `entra` passa a ser. Um dos dois pode
     ser None (só sai = demitido; só entra = soma uma equipe)."""
     mp = st.get("multiplayer")
     if not mp:

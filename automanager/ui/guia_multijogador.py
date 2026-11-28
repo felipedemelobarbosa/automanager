@@ -70,8 +70,8 @@ GUIA_COMISSARIO = [
         "aberta; a tabela de jogadores mostra quem já mandou, a hora e as recusas (com o motivo).",
         "Arquivos recebidos à mão: 'Importar ordens...' ou 'Importar todas de uma pasta...'.",
         "Quem não vai mandar: selecione e 'Pular jogador' (a IA joga a semana dele).",
-        "Carreira de técnico: na janela (semana 40 em diante) os jogadores aceitam ofertas ou se candidatam a vagas; ap"
-        "rove ou recuse em 'Mudanças de técnico...' antes da virada.",
+        "Carreira de diretor de equipe: na janela (semana 40 em diante) os jogadores aceitam ofertas ou se candidatam a vagas; ap"
+        "rove ou recuse em 'Mudanças de diretor de equipe...' antes da virada.",
     ]),
     ("4. Rodar a semana", [
         "Clique em 'Rodar semana'. Ou marque 'Rodar sozinha quando chegarem todas as ordens' / 'Rodar sozinha no "

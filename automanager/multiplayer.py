@@ -145,7 +145,7 @@ def criar_liga(st, nome, jogadores, politica="ia", todos_livres=False, carreira=
     pilotos (titulares, de testes e contratos futuros), patrocinadores e fornecimentos de chassis/motor ficam livres
     – a liga começa do zero, só com as equipes dos jogadores.
     Um jogador pode ter várias equipes (uma por categoria): entradas com o mesmo nome formam uma conta (mesma senha).
-    carreira: liga com carreira de técnico (gerencia.py)."""
+    carreira: liga com carreira de diretor de equipe (gerencia.py)."""
     antes = {"categorias": copy.deepcopy(st["categorias"]), "noticias": list(st.get("noticias", [])),
              "pilotos": copy.deepcopy(st["pilotos"])}
     try:

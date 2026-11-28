@@ -20,7 +20,7 @@ Ações (campos):
                     comprado no Mercado, se a categoria deixar) – só equipe recém-criada
   criar_equipe      jogador, nome, nacionalidade, cor, cor_secundaria – multijogador: o jogador cria a própria
                     equipe (o comissário só reservou a vaga); orçamento sorteado com semente fixa da liga + jogador
-  candidatar_tecnico  categoria, equipe, sai ([cid, eid] da equipe que deixa ou None) – carreira de técnico
+  candidatar_tecnico  categoria, equipe, sai ([cid, eid] da equipe que deixa ou None) – carreira de diretor de equipe
   aceitar_oferta_tecnico  categoria, equipe, sai
 """
 import random
@@ -140,7 +140,7 @@ def aplicar(st, acao, d):
             from . import gerencia
             conta = gerencia.conta_da_equipe(st, cid, eq["id"])
             if not conta:
-                return "Equipe sem técnico."
+                return "Equipe sem diretor de equipe."
             f = gerencia.candidatar if acao == "candidatar_tecnico" else gerencia.aceitar_oferta
             return f(st, conta, d["categoria"], d["equipe"], d.get("sai"))
         if acao == "dev_investir":

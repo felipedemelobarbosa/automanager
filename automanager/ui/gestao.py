@@ -196,7 +196,7 @@ class TelaGestao(tk.Frame):
                          command=lambda: self._abrir(historico_tela.JanelaTotal, st))
         mb.add_cascade(label="Histórico", menu=hist, underline=0)
         car = tk.Menu(mb)
-        car.add_command(label="Técnico (reputação, diretoria, vagas)...", command=self.carreira)
+        car.add_command(label="Diretor de equipe (reputação, diretoria, vagas)...", command=self.carreira)
         mb.add_cascade(label="Carreira", menu=car, underline=0)
         app.root.config(menu=mb)
         app.root.bind("<Control-s>", lambda e: self.salvar_ordens() if self.jogador else app.salvar_jogo())

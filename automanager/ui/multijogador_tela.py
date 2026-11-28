@@ -55,7 +55,7 @@ class TelaCriarLiga(tk.Frame):
         tk.Label(g3, text="Nas categorias em que os jogadores criam equipes novas, as equipes da database saem; "
                           "pilotos, patrocinadores e fornecimentos de chassis/motor ficam livres.",
                  fg=w.CINZA_ESCURO, wraplength=740, justify="left").pack(anchor="w", padx=(24, 0))
-        ttk.Checkbutton(g3, text="Carreira de técnico (diretoria, reputação, vagas e demissão; mudanças de equipe "
+        ttk.Checkbutton(g3, text="Carreira de diretor de equipe (diretoria, reputação, vagas e demissão; mudanças de equipe "
                                  "aprovadas pelo comissário)", variable=self.v_carreira).pack(anchor="w")
         g2 = w.Grupo(corpo, "Jogadores (as demais equipes ficam com a IA)")
         g2.pack(fill="both", expand=True)
@@ -221,7 +221,7 @@ class TelaComissario(tk.Frame):
         w.Botao(b, "Pular jogador (IA nesta semana)", self.pular, padx=6).pack(side="left", padx=4)
         w.Botao(b, "Exportar arquivo para os jogadores...", self.exportar, padx=6).pack(side="left")
         w.Botao(b, "Exportar para HTML...", self.exportar_html, padx=6).pack(side="left", padx=4)
-        self.b_tecnicos = w.Botao(b, "Mudanças de técnico...", self.tecnicos, padx=6)
+        self.b_tecnicos = w.Botao(b, "Mudanças de diretor de equipe...", self.tecnicos, padx=6)
         if st.get("carreira_tecnico"):
             self.b_tecnicos.pack(side="left")
         self.lbl_passo = tk.Label(g, text="", fg=w.AZUL, font=w.FONTE_NEGRITO, anchor="w", justify="left")
@@ -889,15 +889,15 @@ def nome_equipe(st):
 
 # ===================================================================== carreira: aprovações do comissário
 class DialogoAprovacoes(w.Dialogo):
-    """Acordos de técnicos (oferta aceita ou candidatura aprovada pela equipe) à espera do comissário."""
+    """Acordos de diretores de equipe (oferta aceita ou candidatura aprovada pela equipe) à espera do comissário."""
 
     def __init__(self, master, st):
         from .. import gerencia
-        super().__init__(master, "Mudanças de técnico", 760, 420)
+        super().__init__(master, "Mudanças de diretor de equipe", 760, 420)
         self.st, self.g = st, gerencia
         tk.Label(self.corpo, text=f"Valem na virada para {st['ano'] + 1}. Acordo não aprovado até lá cai.",
                  fg=w.CINZA_ESCURO).pack(anchor="w")
-        fr, self.tv = w.tabela(self.corpo, [("tec", "Técnico"), ("rep", "Reputação"), ("vai", "Vai para"),
+        fr, self.tv = w.tabela(self.corpo, [("tec", "Diretor de equipe"), ("rep", "Reputação"), ("vai", "Vai para"),
                                             ("sai", "Deixa"), ("est", "Situação")], 10,
                                {"tec": 130, "rep": 80, "vai": 180, "sai": 180, "est": 120}, estica={"vai"})
         fr.pack(fill="both", expand=True, pady=4)

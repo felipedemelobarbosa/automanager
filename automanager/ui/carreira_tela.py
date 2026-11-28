@@ -1,4 +1,4 @@
-"""Carreira > Técnico: reputação, metas da diretoria, histórico, vagas abertas, ofertas, candidaturas e acordo."""
+"""Carreira > Diretor de equipe: reputação, metas da diretoria, histórico, vagas abertas, ofertas, candidaturas e acordo."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -16,13 +16,13 @@ def _nome_cat(st, cid):
 
 class DialogoCarreira(w.Dialogo):
     def __init__(self, master, st):
-        super().__init__(master, "Carreira de técnico", 860, 640)
+        super().__init__(master, "Carreira de diretor de equipe", 860, 640)
         self.st = st
         u = st["usuario"]
         self.conta = gerencia.conta_da_equipe(st, u["categoria"], u["equipe"])
         w.Botao(self.rodape, "Fechar", self.cancelar, largura=10).pack(side="right")
         if not gerencia.ativo(st) or not self.conta:
-            tk.Label(self.corpo, text="A carreira de técnico está desligada neste jogo (escolha ao criar o jogo ou a "
+            tk.Label(self.corpo, text="A carreira de diretor de equipe está desligada neste jogo (escolha ao criar o jogo ou a "
                                       "liga).", fg=w.CINZA_ESCURO).pack(anchor="w")
             return
         self.lbl_rep = w.BarraTitulo(self.corpo, "")
@@ -31,14 +31,14 @@ class DialogoCarreira(w.Dialogo):
         nb.pack(fill="both", expand=True, pady=(4, 0))
         self.aba_eq, self.aba_mer, self.aba_hist = tk.Frame(nb), tk.Frame(nb), tk.Frame(nb)
         nb.add(self.aba_eq, text="Minhas equipes")
-        nb.add(self.aba_mer, text="Mercado de técnicos")
+        nb.add(self.aba_mer, text="Mercado de diretores de equipe")
         nb.add(self.aba_hist, text="Histórico")
         # minhas equipes
         fr, self.tv_eq = w.tabela(self.aba_eq, [("eq", "Equipe"), ("cat", "Categoria"), ("meta", "Meta"),
                                                 ("pos", "Posição atual"), ("ruins", "Temporadas abaixo")], 8,
                                   {"eq": 220, "cat": 160, "meta": 70, "pos": 100, "ruins": 130}, estica={"eq"})
         fr.pack(fill="both", expand=True)
-        tk.Label(self.aba_eq, text=f"A diretoria demite o técnico depois de {gerencia.TEMPORADAS_PARA_DEMISSAO} "
+        tk.Label(self.aba_eq, text=f"A diretoria demite o diretor de equipe depois de {gerencia.TEMPORADAS_PARA_DEMISSAO} "
                                    f"temporadas seguidas bem abaixo da meta. Sem outra equipe, ele recomeça numa "
                                    f"categoria inferior.", fg=w.CINZA_ESCURO, wraplength=800,
                  justify="left").pack(anchor="w", pady=(4, 0))
@@ -64,7 +64,7 @@ class DialogoCarreira(w.Dialogo):
         st = self.st
         d = gerencia.contas(st)[self.conta]
         rec = d["rec"]
-        self.lbl_rep.definir(f"Técnico: {d['nome']}  ·  Reputação {rec['reputacao']:.0f}/100")
+        self.lbl_rep.definir(f"Diretor de equipe: {d['nome']}  ·  Reputação {rec['reputacao']:.0f}/100")
         self.tv_eq.delete(*self.tv_eq.get_children())
         for cid, eid in d["equipes"]:
             m = gerencia.meta(st, cid, eid) or {}
@@ -79,13 +79,13 @@ class DialogoCarreira(w.Dialogo):
                                                    f"{h['meta']}º", f"{h['posicao']}º", f"{h['reputacao']:.0f}"))
         acordo = gerencia.acordos(st, self.conta)
         if st["semana"] < gerencia.SEMANA_JANELA:
-            txt = (f"A janela de transferências de técnicos abre na semana {gerencia.SEMANA_JANELA}: as diretorias "
+            txt = (f"A janela de transferências de diretores de equipe abre na semana {gerencia.SEMANA_JANELA}: as diretorias "
                    f"insatisfeitas abrem vagas, fazem ofertas e recebem candidaturas.")
         elif acordo:
             a = acordo[0]
             nome = _nome_eq(st, a["categoria"], a["equipe"])
-            txt = f"Acordo: técnico da {nome} em {st['ano'] + 1}." if a.get("aprovado") else \
-                f"Acordo: técnico da {nome} em {st['ano'] + 1} – aguardando aprovação do comissário."
+            txt = f"Acordo: diretor de equipe da {nome} em {st['ano'] + 1}." if a.get("aprovado") else \
+                f"Acordo: diretor de equipe da {nome} em {st['ano'] + 1} – aguardando aprovação do comissário."
         else:
             txt = "Vagas abertas para a próxima temporada. Oferta: aceite. Sem oferta: candidate-se (resposta na " \
                   "semana seguinte; vence a maior reputação)."
