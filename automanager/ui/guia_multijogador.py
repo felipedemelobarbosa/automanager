@@ -42,6 +42,8 @@ GUIA_JOGADOR = [
         "Quando o comissário roda a semana, sai um arquivo novo da liga. Na pasta compartilhada o jogo avisa e abre "
         "a semana nova sem pedir a senha; pelo Discord o bot posta o arquivo no canal.",
         "Abra a liga de novo (passo 1) e repita.",
+        "Várias equipes: se o comissário deu a você uma equipe em mais de uma categoria, entre uma vez só e troque de e"
+        "quipe na caixa ao lado do nome da equipe; 'Salvar ordens' leva as ordens de todas elas num arquivo só.",
     ]),
 ]
 
@@ -53,6 +55,8 @@ GUIA_COMISSARIO = [
         " com equipes novas, as equipes da database saem e todos os pilotos, patrocinadores e fornecimentos ficam livres para os jogadores contratarem.",
         "O jogo grava o arquivo do comissário (…_comissario.json). Ele guarda as chaves dos jogadores: NÃO o "
         "distribua nem o coloque na pasta compartilhada.",
+        "Um jogador com várias equipes (uma por categoria): adicione o jogador de novo com o mesmo nome e a mesma senha"
+        " e outra categoria.",
     ]),
     ("2. Entregar a liga aos jogadores", [
         "Melhor: Caixa de entrada da liga > Pasta compartilhada... e escolha uma pasta sincronizada com os jogadores "
@@ -66,6 +70,8 @@ GUIA_COMISSARIO = [
         "aberta; a tabela de jogadores mostra quem já mandou, a hora e as recusas (com o motivo).",
         "Arquivos recebidos à mão: 'Importar ordens...' ou 'Importar todas de uma pasta...'.",
         "Quem não vai mandar: selecione e 'Pular jogador' (a IA joga a semana dele).",
+        "Carreira de técnico: na janela (semana 40 em diante) os jogadores aceitam ofertas ou se candidatam a vagas; ap"
+        "rove ou recuse em 'Mudanças de técnico...' antes da virada.",
     ]),
     ("4. Rodar a semana", [
         "Clique em 'Rodar semana'. Ou marque 'Rodar sozinha quando chegarem todas as ordens' / 'Rodar sozinha no "
@@ -173,7 +179,8 @@ def passos_do_jogador(st, salvas):
                               f"decide sozinha).")))
     else:
         linhas.append((True, i18n.t("Plano do evento: não há corrida nem teste nesta semana.")))
-    atual = (n_acoes, sum(len(v) for v in s.get("planos", {}).values()), repr(s.get("acoes")), repr(s.get("planos")))
+    atual = (n_acoes, sum(len(v) for v in s.get("planos", {}).values()), repr(s.get("acoes")), repr(s.get("planos")),
+             repr(s.get("outras")))
     if not salvas or (salvas["ano"], salvas["semana"]) != (st["ano"], st["semana"]):
         linhas.append((False, i18n.t("Salvar ordens: ainda não salvas nesta semana (Ctrl+S).")))
     elif salvas["conteudo"] != atual:

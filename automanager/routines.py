@@ -9,7 +9,7 @@ Ordem da semana:
 """
 import random
 
-from . import saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
+from . import gerencia, saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
     fornecedores, tempo_base
 from .state import financas_zeradas, lancar, noticia, pilotos_da_equipe
 
@@ -32,6 +32,7 @@ def avancar_semana(st, rng=random):
     mercado.rotina_partes(st, rng)
     mercado.rotina_pilotos(st, rng)
     mercado.rotina_patrocinadores(st, rng)
+    gerencia.semanal(st, rng)                         # carreira de técnico: vagas, ofertas, candidaturas
     st["semana"] += 1
     if st["semana"] > SEMANAS_POR_TEMPORADA:
         nova_temporada(st, rng)
@@ -49,9 +50,9 @@ def _avisar_minimo(st):
                     f"avança.", cid, "usuario", equipe=eid)
 
 
-def corrida_do_usuario_na_semana(st):
-    """Pista da corrida da categoria do usuário nesta semana (ainda não disputada) ou None."""
-    cid = st["usuario"]["categoria"]
+def corrida_do_usuario_na_semana(st, cid=None):
+    """Pista da corrida da categoria do usuário (ou `cid`) nesta semana (ainda não disputada) ou None."""
+    cid = cid or st["usuario"]["categoria"]
     for ev in st["categorias"][cid]["calendario"]:
         if ev.get("ativo") and ev["especie"] == "corrida" and ev["semana"] == st["semana"] \
                 and not campeonato.ja_disputado(st, cid, ev["id"]):
@@ -59,9 +60,9 @@ def corrida_do_usuario_na_semana(st):
     return None
 
 
-def teste_do_usuario_na_semana(st):
-    """Pista do teste coletivo da categoria do usuário nesta semana (ainda não disputado) ou None."""
-    cid = st["usuario"]["categoria"]
+def teste_do_usuario_na_semana(st, cid=None):
+    """Pista do teste coletivo da categoria do usuário (ou `cid`) nesta semana (ainda não disputado) ou None."""
+    cid = cid or st["usuario"]["categoria"]
     if not st["categorias"][cid]["categoria"]["regras"].get("testes_coletivos"):
         return None
     feitos = {t["evento"] for t in campeonato.testes_da_temporada(st, cid)}
@@ -69,6 +70,31 @@ def teste_do_usuario_na_semana(st):
         if ev.get("ativo") and ev["especie"] == "treino" and ev["semana"] == st["semana"] and ev["id"] not in feitos:
             return ev
     return None
+
+
+def eventos_pendentes_do_usuario(st):
+    """[(cid, eid, pista, teste)] desta semana para as equipes do jogador (a em foco primeiro): a corrida, ou o
+    teste coletivo se não houver corrida, ainda não disputados e não deixados no automático nesta semana."""
+    auto = st.get("auto_nesta_semana") or {}
+    pular = set(auto.get("eventos", [])) if (auto.get("ano"), auto.get("semana")) == (st["ano"], st["semana"]) else set()
+    u = st.get("usuario") or {}
+    equipes = sorted(state.equipes_do_usuario(st), key=lambda x: x != (u.get("categoria"), u.get("equipe")))
+    out = []
+    for cid, eid in equipes:
+        corrida = corrida_do_usuario_na_semana(st, cid)
+        ev, teste = (corrida, False) if corrida else (teste_do_usuario_na_semana(st, cid), True)
+        if ev and f"{cid}/{ev['id']}" not in pular:
+            out.append((cid, eid, ev, teste))
+    return out
+
+
+def deixar_no_automatico(st, cid, ev):
+    """O jogador não disputa ao vivo este evento: ele roda em segundo plano ao avançar a semana."""
+    auto = st.get("auto_nesta_semana") or {}
+    if (auto.get("ano"), auto.get("semana")) != (st["ano"], st["semana"]):
+        auto = {"ano": st["ano"], "semana": st["semana"], "eventos": []}
+    auto["eventos"].append(f"{cid}/{ev['id']}")
+    st["auto_nesta_semana"] = auto
 
 
 def noticias_do_teste(st, cid, reg):
@@ -174,6 +200,7 @@ def nova_temporada(st, rng=random):
             noticia(st, f"{c['categoria']['nome']} {ano_ant}: {final['pilotos'][0]['nome']} é o campeão "
                         f"({final['pilotos'][0]['pontos']} pts); {final['equipes'][0]['nome']} vence entre as equipes.",
                     cid, "resultado")
+    gerencia.virada(st, ano_ant)                      # carreira de técnico: reputação, demissões, mudanças
     st["ano"] += 1
     st["semana"] = 1
     for c in st["categorias"].values():               # motores novos e cota zerada a cada temporada
@@ -209,6 +236,8 @@ def nova_temporada(st, rng=random):
     mercado.fim_das_promocoes_da_temporada(st)     # titular só até o fim da temporada passada volta à reserva
     saude.substitutos_sem_titular(st)              # depois dos fins de contrato e das aposentadorias
     mercado.atualizar_precos_chassis(st)
+    if gerencia.ativo(st):
+        gerencia.definir_metas(st)
     noticia(st, f"Começa a temporada {st['ano']}.", None, "temporada")
 
 

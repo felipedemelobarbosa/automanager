@@ -108,14 +108,17 @@ class TelaNovoJogo(tk.Frame):
 
 # ===================================================================== escolher equipe
 class TelaSelecaoEquipe(tk.Frame):
-    def __init__(self, master, app, st):
+    def __init__(self, master, app, st, somar=False):
         super().__init__(master, bg=w.CINZA)
-        self.app, self.st = app, st
-        w.BarraTitulo(self, f"Escolha sua equipe – temporada {st['ano']}").pack(fill="x", padx=4, pady=4)
+        self.app, self.st, self.somar = app, st, somar
+        titulo = f"Mais uma equipe, em outra categoria – temporada {st['ano']}" if somar else \
+            f"Escolha sua equipe – temporada {st['ano']}"
+        w.BarraTitulo(self, titulo).pack(fill="x", padx=4, pady=4)
         corpo = tk.Frame(self, padx=10, pady=4)
         corpo.pack(fill="both", expand=True)
 
-        self.cats = list(st["categorias"])
+        ja = {c for c, _ in state.equipes_do_usuario(st)} if somar else set()
+        self.cats = [c for c in st["categorias"] if c not in ja]
         topo = tk.Frame(corpo)
         topo.pack(fill="x", pady=(0, 6))
         self.cat_var = tk.StringVar()
@@ -148,7 +151,13 @@ class TelaSelecaoEquipe(tk.Frame):
 
         rod = tk.Frame(self, padx=10, pady=8)
         rod.pack(fill="x", side="bottom", before=corpo)
-        w.Botao(rod, "< Menu inicial", app.menu_inicial, largura=12).pack(side="left")
+        if somar:
+            w.Botao(rod, "Pronto – começar o jogo", lambda: app.gestao(st), padx=8).pack(side="left")
+        else:
+            w.Botao(rod, "< Menu inicial", app.menu_inicial, largura=12).pack(side="left")
+            self.v_carreira = tk.BooleanVar(value=True)
+            ttk.Checkbutton(rod, text="Carreira de técnico (diretoria, reputação, vagas e demissão)",
+                            variable=self.v_carreira).pack(side="left", padx=12)
         w.Botao(rod, "Assumir equipe", self.assumir, largura=14).pack(side="right", padx=2)
         w.Botao(rod, "Criar minha equipe...", self.criar, largura=18).pack(side="right", padx=2)
         self._carregar()
@@ -212,8 +221,9 @@ class TelaSelecaoEquipe(tk.Frame):
         eq = self.st["categorias"][self.cid]["equipes"][sel[0]]
         if not messagebox.askyesno("Assumir equipe", f"Confirmar o comando da {eq['nome']}?", parent=self):
             return
-        state.escolher_equipe(self.st, self.cid, sel[0])
-        self.app.gestao(self.st)
+        self._carreira()
+        state.escolher_equipe(self.st, self.cid, sel[0], somar=self.somar)
+        self.app.apos_escolha(self.st)
 
     def criar(self):
         usadas = {cores.cor_equipe(e) for e in self.st["categorias"][self.cid]["equipes"].values() if e.get("ativa")}
@@ -221,14 +231,19 @@ class TelaSelecaoEquipe(tk.Frame):
         if not r:
             return
         nome, nac, cor, cor2 = r
-        eq = state.criar_equipe(self.st, self.cid, nome, nac, cor=cor, cor_secundaria=cor2)
+        self._carreira()
+        eq = state.criar_equipe(self.st, self.cid, nome, nac, cor=cor, cor_secundaria=cor2, somar=self.somar)
         ch, mo = state.precisa_desenvolvimento_inicial(self.st, self.cid, eq["id"])
         messagebox.showinfo("Nova equipe", f"{nome} foi criada com orçamento de "
                                            f"{dinheiro(eq['financas']['caixa'])}.", parent=self)
         if ch or mo:
             self.app.desenvolvimento_inicial(self.st)
         else:
-            self.app.gestao(self.st)
+            self.app.apos_escolha(self.st)
+
+    def _carreira(self):
+        if not self.somar:
+            self.st["carreira_tecnico"] = bool(self.v_carreira.get())
 
 
 class DialogoCriarEquipe(w.Dialogo):
@@ -398,4 +413,4 @@ class TelaDesenvolvimentoInicial(tk.Frame):
         if erro:
             messagebox.showwarning("Desenvolvimento inicial", erro, parent=self)
             return
-        self.app.gestao(self.st)
+        self.app.apos_escolha(self.st)

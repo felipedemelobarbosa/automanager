@@ -70,7 +70,7 @@ a tree (double-click a value to edit). Settings that have no form field are edit
 |---|---|---|
 | Category ID | `id` | Used in the file name `<id>_<year>.json`. Required. |
 | Name, Year, Currency | `nome`, `ano`, `moeda` | Identification. |
-| Tier | `tier` | Level of the series: 1 = top, 2, 3... New fictional drivers debut in the lowest tier loaded. |
+| Tier | `tier` | Level of the series: 1 = top, 2, 3... New fictional drivers debut in the lowest tier loaded. With the manager career on, a fired manager with no other team restarts in the next lower series (higher tier number); results in lower series move the manager's reputation less (×0.7); stronger seats in higher series require more reputation. |
 | From lower tier / From higher tier / From same tier | `mobilidade.de_tier_inferior` / `de_tier_superior` / `mesmo_tier` | Multipliers of the chance of a driver coming to this series from a lower tier (moving up), a higher tier (moving down) or the same tier. |
 | Retired driver returning: chance per season | `mobilidade.retorno.prob_anual` | Chance of a former driver of the series returning (falls with time away). Default 0.04 (≈ 1 return per season in F1). |
 | Return: maximum seasons out | `mobilidade.retorno.anos_maximos_fora` | Default 6. |
@@ -489,3 +489,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-11-25 | Economy: `uso_do_excedente` is now applied per season, as documented (it was applied every 13 weeks, so most of the starting cash went in season 1); default and sample database 0.5 → 0.33. The development cost calibration counts the surplus the AI will spend (average of the first 3 seasons). |
 | 2026-11-25 | Development: the AI plans its development budget with the larger of the contract-based income forecast and last season's real income; the yearly cost-calibration correction is proportional to the gap, at most ±10% per season (was cubic, −15%/+20%). Removes the chassis dip in the 2nd season. |
 | 2026-11-27 | Multiplayer: the commissioner can set next season's calendar with the editor's calendar form (turn events on/off, weeks, laps, new tracks); in that season it replaces the random calendar changes. New or re-timed tracks get the entered times as `tempos_por_ano` for that year. |
+| 2026-11-28 | Manager career (on/off per game or league) uses the series `tier`: lower series for a fired manager, reputation weight and seat requirement. A player can manage several teams (one per series). |

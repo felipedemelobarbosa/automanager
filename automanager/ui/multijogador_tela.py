@@ -51,9 +51,12 @@ class TelaCriarLiga(tk.Frame):
         g3.pack(fill="x", pady=(0, 6))
         self.v_livres = tk.BooleanVar(value=False)
         ttk.Checkbutton(g3, text="Todos os pilotos começam livres", variable=self.v_livres).pack(anchor="w")
+        self.v_carreira = tk.BooleanVar(value=True)
         tk.Label(g3, text="Nas categorias em que os jogadores criam equipes novas, as equipes da database saem; "
                           "pilotos, patrocinadores e fornecimentos de chassis/motor ficam livres.",
                  fg=w.CINZA_ESCURO, wraplength=740, justify="left").pack(anchor="w", padx=(24, 0))
+        ttk.Checkbutton(g3, text="Carreira de técnico (diretoria, reputação, vagas e demissão; mudanças de equipe "
+                                 "aprovadas pelo comissário)", variable=self.v_carreira).pack(anchor="w")
         g2 = w.Grupo(corpo, "Jogadores (as demais equipes ficam com a IA)")
         g2.pack(fill="both", expand=True)
         fr, self.tv = w.tabela(g2, [("nome", "Jogador"), ("cat", "Categoria"), ("eq", "Equipe")], 8,
@@ -63,6 +66,8 @@ class TelaCriarLiga(tk.Frame):
         b.pack(fill="x", pady=4)
         w.Botao(b, "Adicionar jogador...", self.adicionar, padx=6).pack(side="left")
         w.Botao(b, "Remover", self.remover, padx=6).pack(side="left", padx=4)
+        tk.Label(b, text="Mesmo nome e senha = mais uma equipe do mesmo jogador (uma por categoria).",
+                 fg=w.CINZA_ESCURO).pack(side="left", padx=8)
         tk.Label(corpo, text=f"Categorias carregadas: {', '.join(c['categoria']['nome'] for c in st['categorias'].values())}"
                              f"  ·  temporada {st['ano']}", fg=w.CINZA_ESCURO).pack(anchor="w", pady=(4, 0))
 
@@ -95,7 +100,7 @@ class TelaCriarLiga(tk.Frame):
     def criar(self):
         try:
             mp.criar_liga(self.st, self.v_nome.get(), self.jogadores, self.v_pol.get(),
-                          todos_livres=bool(self.v_livres.get()))
+                          todos_livres=bool(self.v_livres.get()), carreira=bool(self.v_carreira.get()))
         except mp.ErroLiga as e:
             messagebox.showwarning("Nova liga", str(e), parent=self)
             return
@@ -216,6 +221,9 @@ class TelaComissario(tk.Frame):
         w.Botao(b, "Pular jogador (IA nesta semana)", self.pular, padx=6).pack(side="left", padx=4)
         w.Botao(b, "Exportar arquivo para os jogadores...", self.exportar, padx=6).pack(side="left")
         w.Botao(b, "Exportar para HTML...", self.exportar_html, padx=6).pack(side="left", padx=4)
+        self.b_tecnicos = w.Botao(b, "Mudanças de técnico...", self.tecnicos, padx=6)
+        if st.get("carreira_tecnico"):
+            self.b_tecnicos.pack(side="left")
         self.lbl_passo = tk.Label(g, text="", fg=w.AZUL, font=w.FONTE_NEGRITO, anchor="w", justify="left")
         self.lbl_passo.pack(fill="x")
         self.lbl_pol = tk.Label(g, text="", fg=w.CINZA_ESCURO, anchor="w", justify="left")
@@ -345,6 +353,13 @@ class TelaComissario(tk.Frame):
             self.lb.insert("end", f"[{n['ano']} S{n['semana']:02d}] {nome_cat + ': ' if nome_cat else ''}{n['texto']}")
             if n.get("tipo") == "usuario":
                 self.lb.itemconfigure("end", fg="#a00000")
+
+    def tecnicos(self):
+        DialogoAprovacoes(self, self.st).modal()
+        self.salvar()
+        if self.pasta():
+            self._publicar()
+        self.atualizar()
 
     def calendario_proximo(self):
         from .calendario_liga_tela import DialogoCalendarioProximo
@@ -619,15 +634,22 @@ class DialogoEntrar(w.Dialogo):
         m = st_liga["multiplayer"]
         self.st_liga = st_liga
         w.BarraTitulo(self.corpo, f"Liga {m['nome']} – semana {st_liga['semana']}/{st_liga['ano']}").pack(fill="x")
-        self.ids = [jid for jid, j in m["jogadores"].items() if not j.get("eliminado")]
+        self.ids, rot, vistas = [], [], set()
+        for jid, j in m["jogadores"].items():
+            conta = j.get("conta") or jid
+            if j.get("eliminado") or conta in vistas:
+                continue                                   # conta com várias equipes: uma linha só
+            vistas.add(conta)
+            self.ids.append(jid)
+            nomes = []
+            for k in mp.vagas_da_conta(st_liga, jid):
+                x = m["jogadores"][k]
+                eq = st_liga["categorias"][x["categoria"]]["equipes"].get(x.get("equipe"))
+                nomes.append(eq["nome"] if eq else "(equipe nova – a criar)")
+            rot.append(f"{j['nome']} – {', '.join(nomes)}")
         f = tk.Frame(self.corpo)
         f.pack(fill="x", pady=8)
         tk.Label(f, text="Jogador:").grid(row=0, column=0, sticky="w", pady=2)
-        rot = []
-        for jid in self.ids:
-            j = m["jogadores"][jid]
-            eq = st_liga["categorias"][j["categoria"]]["equipes"].get(j.get("equipe"))
-            rot.append(f"{j['nome']} – {eq['nome'] if eq else '(equipe nova – a criar)'}")
         self.cb = ttk.Combobox(f, state="readonly", width=34, values=rot)
         self.cb.grid(row=0, column=1, sticky="w")
         if rot:
@@ -863,3 +885,41 @@ def caminho_ordens_padrao(st, pasta):
 
 def nome_equipe(st):
     return state.equipe_usuario(st)["nome"]
+
+
+# ===================================================================== carreira: aprovações do comissário
+class DialogoAprovacoes(w.Dialogo):
+    """Acordos de técnicos (oferta aceita ou candidatura aprovada pela equipe) à espera do comissário."""
+
+    def __init__(self, master, st):
+        from .. import gerencia
+        super().__init__(master, "Mudanças de técnico", 760, 420)
+        self.st, self.g = st, gerencia
+        tk.Label(self.corpo, text=f"Valem na virada para {st['ano'] + 1}. Acordo não aprovado até lá cai.",
+                 fg=w.CINZA_ESCURO).pack(anchor="w")
+        fr, self.tv = w.tabela(self.corpo, [("tec", "Técnico"), ("rep", "Reputação"), ("vai", "Vai para"),
+                                            ("sai", "Deixa"), ("est", "Situação")], 10,
+                               {"tec": 130, "rep": 80, "vai": 180, "sai": 180, "est": 120}, estica={"vai"})
+        fr.pack(fill="both", expand=True, pady=4)
+        w.Botao(self.rodape, "Fechar", self.cancelar, largura=10).pack(side="right", padx=2)
+        w.Botao(self.rodape, "Recusar", lambda: self._decidir(False), largura=10).pack(side="right", padx=2)
+        w.Botao(self.rodape, "Aprovar", lambda: self._decidir(True), largura=10).pack(side="right", padx=2)
+        self._carregar()
+
+    def _carregar(self):
+        st, g = self.st, self.g
+        self.tv.delete(*self.tv.get_children())
+        contas = g.contas(st)
+        for i, a in enumerate(g.acordos(st)):
+            d = contas.get(a["conta"], {"nome": a["conta"], "rec": {"reputacao": 0}})
+            vai = st["categorias"][a["categoria"]]["equipes"][a["equipe"]]["nome"]
+            sai = st["categorias"][a["sai"][0]]["equipes"][a["sai"][1]]["nome"] if a.get("sai") else "(soma a equipe)"
+            self.tv.insert("", "end", iid=str(i), values=(d["nome"], f"{d['rec']['reputacao']:.0f}", vai, sai,
+                                                          "aprovado" if a.get("aprovado") else "aguardando"))
+
+    def _decidir(self, sim):
+        sel = self.tv.selection()
+        if not sel:
+            return
+        self.g.aprovar(self.st, int(sel[0]), sim)
+        self._carregar()

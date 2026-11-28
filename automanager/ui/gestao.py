@@ -1,6 +1,6 @@
 """Página geral de gestão da equipe."""
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 from .. import state, ratings, routines, mercado, desenvolvimento, contratos, economia, acoes, multiplayer, campeonato
 from . import mercado_tela, desenvolvimento_tela, historico_tela, financas_tela
@@ -37,6 +37,15 @@ class TelaGestao(tk.Frame):
         self.faixa.pack(side="left", fill="y", padx=(0, 2))
         self.titulo = w.BarraTitulo(linha_tit, "")
         self.titulo.pack(side="left", fill="x", expand=True)
+        minhas = self._minhas_equipes()
+        if len(minhas) > 1:                               # várias equipes (uma por categoria): troca o foco
+            nomes = [f"{st['categorias'][c]['equipes'][e]['nome'] if e else '(equipe nova – a criar)'} "
+                     f"({st['categorias'][c]['categoria']['nome']})" for c, e in minhas]
+            cb = ttk.Combobox(linha_tit, values=nomes, state="readonly", width=34)
+            atual = (st["usuario"]["categoria"], st["usuario"]["equipe"])
+            cb.current(minhas.index(atual) if atual in minhas else 0)
+            cb.pack(side="left", padx=(4, 0))
+            cb.bind("<<ComboboxSelected>>", lambda e: self.trocar_equipe(*minhas[cb.current()]))
         self.linha_tempo = tk.Canvas(esq_topo, height=30, bg=w.BRANCO, highlightthickness=0, relief="sunken", bd=1)
         self.linha_tempo.pack(fill="x", pady=(2, 0))
         self.linha_tempo.bind("<Configure>", lambda e: self._desenhar_linha_tempo())
@@ -186,8 +195,22 @@ class TelaGestao(tk.Frame):
         hist.add_command(label="Pontuação total (hall da fama)...",
                          command=lambda: self._abrir(historico_tela.JanelaTotal, st))
         mb.add_cascade(label="Histórico", menu=hist, underline=0)
+        car = tk.Menu(mb)
+        car.add_command(label="Técnico (reputação, diretoria, vagas)...", command=self.carreira)
+        mb.add_cascade(label="Carreira", menu=car, underline=0)
         app.root.config(menu=mb)
         app.root.bind("<Control-s>", lambda e: self.salvar_ordens() if self.jogador else app.salvar_jogo())
+
+    def _minhas_equipes(self):
+        """[(cid, eid)] das equipes desta pessoa (um jogador; no multijogador, as da conta do jogador)."""
+        if self.jogador:
+            return multiplayer.equipes_da_sessao(self.st)
+        return state.equipes_do_usuario(self.st)
+
+    def carreira(self):
+        from .carreira_tela import DialogoCarreira
+        DialogoCarreira(self, self.st).modal()
+        self.atualizar()
 
     def _abrir(self, classe, *args):
         classe(self, *args).modal()
@@ -610,33 +633,55 @@ class TelaGestao(tk.Frame):
         if self.jogador:                                  # no multijogador quem avança a semana é o comissário
             self.salvar_ordens()
             return
-        teste = routines.teste_do_usuario_na_semana(self.st)
-        if teste and not routines.corrida_do_usuario_na_semana(self.st):
-            u = self.st["usuario"]
-            inscritos = montar_inscritos(self.st, u["categoria"], u["equipe"], teste)
-            if any(i["usuario"] for i in inscritos) and messagebox.askyesno(
-                    "Teste coletivo", f"{teste['nome']} em {teste['local']}.\n\nParticipar do teste na pista?\n"
-                                      "(Não = sua equipe testa no modo automático.)", parent=self):
-                self.app.evento(self.st, teste, inscritos, teste=True)
+        varias = len(state.equipes_do_usuario(self.st)) > 1
+        for cid, eid, pista, teste in routines.eventos_pendentes_do_usuario(self.st):
+            self._focar(cid, eid)
+            nome_eq = self.st["categorias"][cid]["equipes"][eid]["nome"]
+            de = f"{nome_eq}\n" if varias else ""
+            inscritos = montar_inscritos(self.st, cid, eid, pista)
+            if teste:
+                if any(i["usuario"] for i in inscritos) and messagebox.askyesno(
+                        "Teste coletivo", f"{de}{pista['nome']} em {pista['local']}.\n\nParticipar do teste na "
+                                          f"pista?\n(Não = sua equipe testa no modo automático.)", parent=self):
+                    self.app.evento(self.st, pista, inscritos, teste=True)
+                    return
+                routines.deixar_no_automatico(self.st, cid, pista)
+                continue
+            if not self._minimo_de_pilotos():
                 return
-        if not self._minimo_de_pilotos():
-            return
-        pista = routines.corrida_do_usuario_na_semana(self.st)
-        if pista:
-            u = self.st["usuario"]
-            inscritos = montar_inscritos(self.st, u["categoria"], u["equipe"], pista)
             if any(i["usuario"] for i in inscritos):
-                messagebox.showinfo("Fim de semana de corrida", f"Chegou a hora do {pista['nome']}!", parent=self)
+                if varias and not messagebox.askyesno(
+                        "Fim de semana de corrida", f"{de}Chegou a hora do {pista['nome']}!\n\nDisputar ao vivo?\n"
+                                                    f"(Não = a corrida é disputada no automático, com acerto e "
+                                                    f"estratégia da IA.)", parent=self):
+                    routines.deixar_no_automatico(self.st, cid, pista)
+                    continue
+                if not varias:
+                    messagebox.showinfo("Fim de semana de corrida", f"Chegou a hora do {pista['nome']}!", parent=self)
                 self.app.evento(self.st, pista, inscritos)
                 return
             messagebox.showwarning("Fim de semana de corrida",
-                                   f"Sua equipe não tem carro completo ou pilotos para o {pista['nome']}.\n"
+                                   f"{de}Sua equipe não tem carro completo ou pilotos para o {pista['nome']}.\n"
                                    "O evento será disputado sem ela.", parent=self)
+            routines.deixar_no_automatico(self.st, cid, pista)
         novas = routines.avancar_semana(self.st)
         if self._fim_de_jogo():
             return
         self.atualizar()
         self.st_msg.configure(text=f"{len(novas)} notícia(s) nesta semana." if novas else "Semana sem novidades.")
+
+    def _focar(self, cid, eid):
+        """Põe a equipe em foco (várias equipes): as telas passam a mostrar esta."""
+        if (self.st["usuario"].get("categoria"), self.st["usuario"].get("equipe")) != (cid, eid):
+            self.st["usuario"] = {"categoria": cid, "equipe": eid}
+
+    def trocar_equipe(self, cid, eid):
+        if self.jogador:                                  # multijogador: cada equipe tem as próprias ordens
+            multiplayer.focar_vaga(self.st, cid)
+            self.app.abrir_equipe(self.st)                # equipe nova ainda não criada: cria agora
+            return
+        self._focar(cid, eid)
+        self.app.gestao(self.st)
 
     def exportar_html(self):
         """Gera um site (index.html + páginas) com classificação, calendário, resultados, equipes, pilotos,
@@ -647,14 +692,20 @@ class TelaGestao(tk.Frame):
     def _fim_de_jogo(self):
         if not self.st.get("fim_de_jogo"):
             return False
-        messagebox.showerror("Fim de jogo", "Sua equipe faliu: sem caixa e sem crédito, encerrou as atividades.\n\n"
-                                            "Você pode carregar um jogo salvo ou começar outro.", parent=self)
+        motivo = ("Você foi demitido e não há outra equipe para assumir." if self.st["fim_de_jogo"].get("motivo") ==
+                  "demissao" else "Sua equipe faliu: sem caixa e sem crédito, encerrou as atividades.")
+        messagebox.showerror("Fim de jogo", f"{motivo}\n\nVocê pode carregar um jogo salvo ou começar outro.",
+                             parent=self)
         self.app.estado = None
         self.app.menu_inicial()
         return True
 
     def _evento_na_semana(self):
-        return routines.corrida_do_usuario_na_semana(self.st) or routines.teste_do_usuario_na_semana(self.st)
+        for cid, _ in state.equipes_do_usuario(self.st):
+            ev = routines.corrida_do_usuario_na_semana(self.st, cid) or routines.teste_do_usuario_na_semana(self.st, cid)
+            if ev:
+                return ev
+        return None
 
     def _progresso(self, texto):
         self.st_msg.configure(text=texto)

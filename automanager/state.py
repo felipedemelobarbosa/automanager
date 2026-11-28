@@ -202,8 +202,15 @@ def humanas(st, com_ia_no_comando=False):
         ia = set(mp.get("ia_nesta_semana") or [])
         return {(j["categoria"], j["equipe"]) for jid, j in mp["jogadores"].items()
                 if not j.get("eliminado") and jid not in ia}
+    return set(equipes_do_usuario(st))
+
+
+def equipes_do_usuario(st):
+    """[(cid, eid)] das equipes do jogador (uma por categoria); jogos antigos: só a de st["usuario"]."""
+    if "equipes_usuario" in st:
+        return [tuple(x) for x in st["equipes_usuario"]]
     u = st.get("usuario") or {}
-    return {(u["categoria"], u["equipe"])} if u.get("equipe") else set()
+    return [(u["categoria"], u["equipe"])] if u.get("equipe") else []
 
 
 def eh_humana(st, cid, eid):
@@ -217,24 +224,27 @@ def eh_da_pessoa(st, cid, eid):
 
 def quem(st, cid, eid, minuscula=False):
     """'Sua equipe' (um jogador, equipe do usuário) ou 'A <nome>' – no multijogador sempre o nome."""
-    if not st.get("multiplayer") and (st.get("usuario") or {}).get("equipe") == eid \
-            and (st.get("usuario") or {}).get("categoria") == cid:
+    if not st.get("multiplayer") and (cid, eid) in equipes_do_usuario(st):
         return "sua equipe" if minuscula else "Sua equipe"
     nome = st["categorias"][cid]["equipes"].get(eid, {}).get("nome", "?")
     return f"a {nome}" if minuscula else f"A {nome}"
 
 
 # ---------------------------------------------------------------- seleção / criação de equipe
-def escolher_equipe(st, cid, eid):
+def escolher_equipe(st, cid, eid, somar=False):
+    """Equipe que o jogador assume. `somar`: mais uma equipe (outra categoria) além das que já tem."""
     st["usuario"] = {"categoria": cid, "equipe": eid}
+    if not st.get("multiplayer"):
+        antes = [list(x) for x in equipes_do_usuario(st) if x[0] != cid] if somar else []
+        st["equipes_usuario"] = antes + [[cid, eid]]
     eq = st["categorias"][cid]["equipes"][eid]
     noticia(st, f"Você assumiu o comando da {eq['nome']}.", cid, "usuario")
 
 
-def criar_equipe(st, cid, nome, nacionalidade, rng=random, cor=None, cor_secundaria=None):
+def criar_equipe(st, cid, nome, nacionalidade, rng=random, cor=None, cor_secundaria=None, somar=False):
     """Cria a equipe do usuário com orçamento aleatório de 0,7 a 1,2 do orçamento médio."""
     eq = nova_equipe(st, cid, nome, nacionalidade, rng, cor, cor_secundaria)
-    escolher_equipe(st, cid, eq["id"])
+    escolher_equipe(st, cid, eq["id"], somar)
     return eq
 
 

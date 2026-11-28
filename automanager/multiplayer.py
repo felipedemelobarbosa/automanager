@@ -138,16 +138,21 @@ def _slug(s):
 
 
 # ---------------------------------------------------------------- liga
-def criar_liga(st, nome, jogadores, politica="ia", todos_livres=False):
+def criar_liga(st, nome, jogadores, politica="ia", todos_livres=False, carreira=False):
     """jogadores: [{"nome", "categoria", "equipe" ou "nova_equipe": {"nome", "nacionalidade", "cor",
     "cor_secundaria"}, "senha"}]. Transforma o estado novo em liga (tudo ou nada).
     todos_livres: nas categorias em que os jogadores criam equipes novas, as equipes da database saem e todos os
     pilotos (titulares, de testes e contratos futuros), patrocinadores e fornecimentos de chassis/motor ficam livres
-    – a liga começa do zero, só com as equipes dos jogadores."""
+    – a liga começa do zero, só com as equipes dos jogadores.
+    Um jogador pode ter várias equipes (uma por categoria): entradas com o mesmo nome formam uma conta (mesma senha).
+    carreira: liga com carreira de técnico (gerencia.py)."""
     antes = {"categorias": copy.deepcopy(st["categorias"]), "noticias": list(st.get("noticias", [])),
              "pilotos": copy.deepcopy(st["pilotos"])}
     try:
-        return _criar_liga(st, nome, jogadores, politica, todos_livres)
+        mp = _criar_liga(st, nome, jogadores, politica, todos_livres)
+        if carreira:
+            st["carreira_tecnico"] = True
+        return mp
     except ErroLiga:
         st.update(antes)                         # desfaz equipes novas já criadas
         raise
@@ -193,7 +198,7 @@ def _criar_liga(st, nome, jogadores, politica, todos_livres=False):
         raise ErroLiga("Informe o nome da liga.")
     if not jogadores:
         raise ErroLiga("Inclua pelo menos um jogador.")
-    vistos, js = set(), {}
+    vistos, js, contas_nome = set(), {}, {}
     for j in jogadores:
         if not j.get("nome", "").strip() or not j.get("senha"):
             raise ErroLiga("Cada jogador precisa de nome e senha.")
@@ -217,10 +222,21 @@ def _criar_liga(st, nome, jogadores, politica, todos_livres=False):
         while jid in js:
             n += 1
             jid = f"{_slug(j['nome'])}{n}"
+        base = contas_nome.get(j["nome"].strip().lower())
+        if base:                                          # mais uma equipe do mesmo jogador (mesma conta)
+            b = js[base]
+            if any(x["categoria"] == j["categoria"] for x in js.values() if x["conta"] == base):
+                raise ErroLiga(f"{j['nome']}: no máximo uma equipe por categoria.")
+            if not hmac.compare_digest(_derivar(j["senha"], b["sal"]), b["chave"]):
+                raise ErroLiga(f"{j['nome']}: use a mesma senha em todas as equipes do jogador.")
+            js[jid] = {"nome": b["nome"], "conta": base, "categoria": j["categoria"], "equipe": j["equipe"],
+                       "sal": b["sal"], "chave": b["chave"], "verificador": b["verificador"]}
+            continue
+        contas_nome[j["nome"].strip().lower()] = jid
         sal = secrets.token_hex(16)
         chave = _derivar(j["senha"], sal)
-        js[jid] = {"nome": j["nome"].strip(), "categoria": j["categoria"], "equipe": j["equipe"], "sal": sal,
-                   "chave": chave, "verificador": _verificador(chave)}
+        js[jid] = {"nome": j["nome"].strip(), "conta": jid, "categoria": j["categoria"], "equipe": j["equipe"],
+                   "sal": sal, "chave": chave, "verificador": _verificador(chave)}
     if todos_livres and not categorias_do_zero(jogadores):
         raise ErroLiga("Com todos os pilotos livres, pelo menos um jogador precisa criar uma equipe nova.")
     st["multiplayer"] = {"id": secrets.token_hex(8), "nome": nome.strip(), "politica": politica,
@@ -311,21 +327,59 @@ def entrar(st_liga, jid, senha):
     chave = _derivar(senha, j["sal"])
     if not hmac.compare_digest(_verificador(chave), j["verificador"]):
         raise ErroLiga("Senha incorreta.")
-    st = versao_jogadores(st_liga)
-    st["usuario"] = {"categoria": j["categoria"], "equipe": j["equipe"]}
-    st["multiplayer"]["sessao"] = {"jogador": jid, "acoes": [], "planos": {}, "_chave": chave}
-    return st
+    return _abrir_sessao(st_liga, jid, chave)
 
 
 def entrar_com_chave(st_liga, jid, chave):
-    """Reabre a liga (nova semana da pasta compartilhada) com a chave já derivada da senha na sessão atual."""
-    j = (st_liga.get("multiplayer") or {}).get("jogadores", {}).get(jid)
+    """Reabre a liga (nova semana da pasta compartilhada) com a chave já derivada da senha na sessão atual. Se a
+    equipe `jid` saiu da conta (demissão, falência), abre outra equipe ativa da mesma conta."""
+    js = (st_liga.get("multiplayer") or {}).get("jogadores", {})
+    j = js.get(jid)
+    if j and j.get("eliminado"):
+        conta = j.get("conta") or jid
+        jid = next((k for k, x in js.items() if (x.get("conta") or k) == conta and not x.get("eliminado")), None)
+        j = js.get(jid)
     if not j or j.get("eliminado") or not hmac.compare_digest(_verificador(chave), j["verificador"]):
         raise ErroLiga("Não foi possível reabrir a liga com este jogador.")
+    return _abrir_sessao(st_liga, jid, chave)
+
+
+def vagas_da_conta(st, jid):
+    """[jid] das equipes ativas da conta de `jid` (uma por categoria), na ordem da liga."""
+    js = st["multiplayer"]["jogadores"]
+    conta = js[jid].get("conta") or jid
+    return [k for k, x in js.items() if (x.get("conta") or k) == conta and not x.get("eliminado")]
+
+
+def _abrir_sessao(st_liga, jid, chave):
     st = versao_jogadores(st_liga)
+    j = st["multiplayer"]["jogadores"][jid]
     st["usuario"] = {"categoria": j["categoria"], "equipe": j["equipe"]}
-    st["multiplayer"]["sessao"] = {"jogador": jid, "acoes": [], "planos": {}, "_chave": chave}
+    st["multiplayer"]["sessao"] = {"jogador": jid, "conta": j.get("conta") or jid, "acoes": [], "planos": {},
+                                   "_chave": chave,
+                                   "outras": {k: {"acoes": [], "planos": {}} for k in vagas_da_conta(st, jid) if k != jid}}
     return st
+
+
+def equipes_da_sessao(st):
+    """[(cid, eid)] das equipes do jogador da sessão (eid None = equipe nova ainda não criada)."""
+    s = sessao(st)
+    js = st["multiplayer"]["jogadores"]
+    return [(js[k]["categoria"], js[k]["equipe"]) for k in vagas_da_conta(st, s["jogador"])]
+
+
+def focar_vaga(st, cid):
+    """Troca a equipe em foco da sessão (a da categoria `cid`): cada equipe guarda as próprias ações e planos."""
+    s = sessao(st)
+    js = st["multiplayer"]["jogadores"]
+    alvo = next((k for k in vagas_da_conta(st, s["jogador"]) if js[k]["categoria"] == cid), None)
+    if alvo is None or alvo == s["jogador"]:
+        return
+    outras = s.setdefault("outras", {})
+    outras[s["jogador"]] = {"acoes": s.get("acoes", []), "planos": s.get("planos", {})}
+    d = outras.pop(alvo, {"acoes": [], "planos": {}})
+    s["acoes"], s["planos"], s["jogador"] = d["acoes"], d["planos"], alvo
+    st["usuario"] = {"categoria": js[alvo]["categoria"], "equipe": js[alvo]["equipe"]}
 
 
 def sessao(st):
@@ -412,8 +466,22 @@ def ordens_da_sessao(st):
 
 
 def ordens_para_arquivo(st):
-    """As ordens da sessão como vão para o arquivo: cifradas com a chave do jogador."""
-    return cifrar_ordens(sessao(st)["_chave"], ordens_da_sessao(st))
+    """As ordens da sessão como vão para o arquivo: cifradas com a chave do jogador. Conta com várias equipes: um
+    pacote com as ordens (cifradas e assinadas) de cada uma."""
+    s = sessao(st)
+    if not s.get("outras"):
+        return cifrar_ordens(s["_chave"], ordens_da_sessao(st))
+    js = st["multiplayer"]["jogadores"]
+    foco = js[s["jogador"]]["categoria"]
+    pacote = []
+    try:
+        for k in vagas_da_conta(st, s["jogador"]):
+            focar_vaga(st, js[k]["categoria"])
+            pacote.append(cifrar_ordens(s["_chave"], ordens_da_sessao(st)))
+    finally:
+        focar_vaga(st, foco)
+    return {"formato": FORMATO_ORDENS, "liga": st["multiplayer"]["id"], "jogador": s.get("conta") or s["jogador"],
+            "ano": st["ano"], "semana": st["semana"], "pacote": pacote}
 
 
 def salvar_ordens(st, caminho):
@@ -438,6 +506,20 @@ def retomar_ordens(st, dados):
     Retorna a lista de erros."""
     s = sessao(st)
     mp = st["multiplayer"]
+    if "pacote" in dados:
+        js = mp["jogadores"]
+        foco = js[s["jogador"]]["categoria"]
+        erros = []
+        try:
+            for d in dados["pacote"]:
+                k = d.get("jogador")
+                if k not in vagas_da_conta(st, s["jogador"]):
+                    raise ErroLiga("Estas ordens são de outra liga ou de outro jogador.")
+                focar_vaga(st, js[k]["categoria"])
+                erros += retomar_ordens(st, d)
+        finally:
+            focar_vaga(st, foco)
+        return erros
     if dados.get("liga") != mp["id"] or dados.get("jogador") != s["jogador"]:
         raise ErroLiga("Estas ordens são de outra liga ou de outro jogador.")
     if cifradas(dados):
@@ -455,10 +537,22 @@ def retomar_ordens(st, dados):
 
 # ---------------------------------------------------------------- comissário
 def importar_ordens(st, dados):
-    """Confere liga, jogador, semana e assinatura e guarda as ordens. Retorna o id do jogador."""
+    """Confere liga, jogador, semana e assinatura e guarda as ordens. Retorna o id do jogador (pacote de uma conta
+    com várias equipes: importa as ordens de cada uma e retorna o id da conta)."""
     mp = st["multiplayer"]
     if mp.get("papel") != "comissario":
         raise ErroLiga("Só o arquivo do comissário importa ordens.")
+    if "pacote" in dados:
+        if dados.get("liga") != mp["id"]:
+            raise ErroLiga("As ordens são de outra liga.")
+        conta = dados.get("jogador")
+        for d in dados["pacote"]:
+            j = mp["jogadores"].get(d.get("jogador")) or {}
+            if (j.get("conta") or d.get("jogador")) != conta:
+                raise ErroLiga("O pacote de ordens mistura jogadores diferentes.")
+        for d in dados["pacote"]:
+            importar_ordens(st, d)
+        return conta
     if dados.get("liga") != mp["id"]:
         raise ErroLiga("As ordens são de outra liga.")
     jid = dados.get("jogador")

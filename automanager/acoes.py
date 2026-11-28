@@ -20,6 +20,8 @@ Ações (campos):
                     comprado no Mercado, se a categoria deixar) – só equipe recém-criada
   criar_equipe      jogador, nome, nacionalidade, cor, cor_secundaria – multijogador: o jogador cria a própria
                     equipe (o comissário só reservou a vaga); orçamento sorteado com semente fixa da liga + jogador
+  candidatar_tecnico  categoria, equipe, sai ([cid, eid] da equipe que deixa ou None) – carreira de técnico
+  aceitar_oferta_tecnico  categoria, equipe, sai
 """
 import random
 from contextlib import contextmanager
@@ -134,6 +136,13 @@ def aplicar(st, acao, d):
             state.aplicar_desenvolvimento_inicial(st, cid, eq["id"], chassis, None if pot is None else int(pot), custo)
             eq.pop("dev_inicial_pendente", None)
             return None
+        if acao in ("candidatar_tecnico", "aceitar_oferta_tecnico"):
+            from . import gerencia
+            conta = gerencia.conta_da_equipe(st, cid, eq["id"])
+            if not conta:
+                return "Equipe sem técnico."
+            f = gerencia.candidatar if acao == "candidatar_tecnico" else gerencia.aceitar_oferta
+            return f(st, conta, d["categoria"], d["equipe"], d.get("sai"))
         if acao == "dev_investir":
             parte = d["parte"]
             atuais = (dev.valores_projeto if d.get("proxima") else dev.valores_atuais)(st, cid, eq, parte)

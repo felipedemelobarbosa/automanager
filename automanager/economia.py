@@ -269,8 +269,17 @@ def falir(st, cid, eq):
         noticia(st, f"FALÊNCIA: a {eq['nome']} não conseguiu honrar as dívidas e encerra as atividades. O jogador "
                     f"está fora da liga.", cid, "usuario", equipe=eq["id"])
     elif eh_da_pessoa(st, cid, eq["id"]):
-        st["fim_de_jogo"] = {"motivo": "falencia", "ano": st["ano"], "semana": st["semana"]}
-        noticia(st, "FALÊNCIA: sua equipe não conseguiu honrar as dívidas e encerra as atividades.", cid, "usuario")
+        from .state import equipes_do_usuario
+        restantes = [list(x) for x in equipes_do_usuario(st) if tuple(x) != (cid, eq["id"])]
+        if restantes:                                 # várias equipes: perde só esta
+            st["equipes_usuario"] = restantes
+            if (st["usuario"].get("categoria"), st["usuario"].get("equipe")) == (cid, eq["id"]):
+                st["usuario"] = {"categoria": restantes[0][0], "equipe": restantes[0][1]}
+            noticia(st, f"FALÊNCIA: a {eq['nome']} não conseguiu honrar as dívidas e encerra as atividades. Você "
+                        f"segue com as outras equipes.", cid, "usuario", equipe=eq["id"])
+        else:
+            st["fim_de_jogo"] = {"motivo": "falencia", "ano": st["ano"], "semana": st["semana"]}
+            noticia(st, "FALÊNCIA: sua equipe não conseguiu honrar as dívidas e encerra as atividades.", cid, "usuario")
     else:
         noticia(st, f"FALÊNCIA: a {eq['nome']} não consegue pagar as dívidas e deixa a {c['categoria']['nome']}.",
                 cid, "equipe")

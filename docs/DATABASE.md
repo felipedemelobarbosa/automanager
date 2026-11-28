@@ -20,7 +20,7 @@ Campos extras que você acrescentar são preservados no savegame.
 | Campo | Descrição |
 |---|---|
 | `id`, `nome`, `ano`, `moeda` | identificação |
-| `tier` | nível da categoria (1 = topo, 2, 3...) |
+| `tier` | nível da categoria (1 = topo, 2, 3...). Carreira de técnico: técnico demitido sem outra equipe recomeça na categoria de tier logo abaixo; resultados em tier > 1 valem 0,7 na reputação; vagas de tier mais alto exigem mais reputação |
 | `mobilidade` | multiplicadores da chance de um piloto vir para esta categoria: `de_tier_inferior`, `de_tier_superior`, `mesmo_tier` |
 | `mercado_patrocinio` | `{prob_busca_semanal, peso_desempenho, validade_oferta_semanas}` |
 | `desenvolvimento` | `null` = sem desenvolvimento. `{perda_manutencao, chassis|motor: {custo_por_ponto, limite_custo_fixo, escala_progressiva}}`. Custo de +1 ponto: fixo até o limite; acima, × (1 + ((valor − limite)/escala)²). Calibração automática (`calibracao_automatica`, padrão true): no início do jogo o `custo_por_ponto` de chassis e motor é multiplicado por um fator para que a verba anual sustentável das equipes (receita prevista − despesas fixas) reconstrua, em média, o nível de chassis/motor da database (somada à verba vem a média, nas 3 primeiras temporadas, do caixa acima da reserva que o PC investe – `financas.uso_do_excedente`); o fator fica em `calibracao` no save (o arquivo não muda). A cada virada de temporada o fator é corrigido aos poucos (proporcional ao desvio, no máximo ±10%) se o nível médio real se afastar do alvo (a receita real inclui patrocínios fechados depois). O PC planeja a verba de desenvolvimento com a maior entre a receita prevista pelos contratos e a receita real da temporada passada (no início da temporada os patrocínios que acabaram ainda não foram renovados). Motores de fabricantes também evoluem a cada temporada: verba base que mantém o nível da database × receita de fornecimento atual/inicial (entre 0,8 e 1,25) × sorteio de ±15% |
@@ -312,3 +312,20 @@ ovais): pelo raio, as curvas de um superspeedway (~300 m) contam como curvas e e
 Medição (14 corridas por tipo): superspeedway ~48 trocas de liderança, ~10 carros colados no meio da corrida,
 margem de ~1 s, ~6,5 amarelas, ~0,5 "Big One" por corrida; intermediário ~11 trocas, margem ~2 s, ~7 amarelas;
 curto ~11–12 trocas, ~10 amarelas, mais abandonos por contato. Circuito misto sem mudança.
+
+## Carreira de técnico e várias equipes (no save, não na database)
+
+- `st["carreira_tecnico"]`: ligada ao criar o jogo (tela de escolha da equipe) ou a liga (opção da liga).
+- `st["equipes_usuario"]`: equipes do jogador no jogo individual, no máximo uma por categoria; `st["usuario"]` é a
+  equipe em foco nas telas. No multijogador, cada equipe é um registro em `multiplayer.jogadores` e as equipes da
+  mesma pessoa têm o mesmo `conta` (mesmo nome e senha ao criar a liga); o arquivo de ordens da conta leva as ordens
+  de cada equipe (`pacote`), cada uma cifrada e assinada.
+- Diretoria (`equipe.diretoria` = {ano, meta, n, ruins}): meta = posição esperada no campeonato de equipes, pela
+  média do ranking de orçamento previsto e de nota do carro na categoria; "ruim" = terminar mais de
+  max(2, 25% das equipes) posições abaixo da meta; duas seguidas = técnico demitido.
+- Reputação (`st["gerente"]` no jogo individual, `multiplayer.contas` no multijogador): 0 a 100, começa em 50;
+  ±10 por temporada pelo resultado contra a meta, +6 título de equipes, +4 título de pilotos, ×0,7 em tier > 1.
+- Janela (semana 40 até o fim): equipes da IA bem abaixo da meta abrem a vaga (70%; sem crise, 5%); requisito de
+  reputação = 30 + 55 × força (pela meta) − 10 por tier abaixo do topo; ofertas nas semanas 40, 44 e 48;
+  candidatura respondida na semana seguinte (maior reputação vence). Acordos (`st["gerencia"]`) valem na virada; no
+  multijogador, só os aprovados pelo comissário.

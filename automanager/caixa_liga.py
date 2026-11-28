@@ -83,7 +83,7 @@ def importar_arquivos(st, caminhos):
     """Importa vários arquivos de ordens. [(arquivo, jid ou None, 'aceita' ou motivo da recusa)]."""
     out = []
     for c in caminhos:
-        jid = None
+        jid = dados = None
         try:
             dados = mp.ler_ordens(c)
             jid = dados.get("jogador")
@@ -91,8 +91,11 @@ def importar_arquivos(st, caminhos):
             res = "aceita"
         except mp.ErroLiga as e:
             res = str(e)
-        if jid in st["multiplayer"]["jogadores"]:
-            registrar_envio(st, jid, c, res)
+        vagas = [d.get("jogador") for d in dados["pacote"]] if isinstance(dados, dict) and "pacote" in dados \
+            else [jid]
+        for v in vagas:
+            if v in st["multiplayer"]["jogadores"]:
+                registrar_envio(st, v, c, res)
         out.append((c, jid, res))
     return out
 
@@ -221,8 +224,10 @@ def caminho_ordens(pasta, jid, privada=None):
 
 
 def entregar_ordens(st_jogador, pasta):
-    """Jogador: grava as ordens desta semana na pasta compartilhada (substitui as anteriores dele)."""
-    jid = mp.sessao(st_jogador)["jogador"]
+    """Jogador: grava as ordens desta semana na pasta compartilhada (substitui as anteriores dele). Conta com várias
+    equipes: um arquivo só (pacote), com o nome da conta."""
+    s = mp.sessao(st_jogador)
+    jid = (s.get("conta") or s["jogador"]) if s.get("outras") else s["jogador"]
     return _gravar_json(caminho_ordens(pasta, jid), mp.ordens_para_arquivo(st_jogador))
 
 

@@ -163,10 +163,23 @@ class App:
                 messagebox.showwarning("Ordens salvas", str(e), parent=self.root)
         self.abrir_equipe(st)
 
-    def selecao_equipe(self, estado):
+    def selecao_equipe(self, estado, somar=False):
         from .novo_jogo import TelaSelecaoEquipe
         self.estado = estado
-        self.trocar(TelaSelecaoEquipe, estado)
+        self.trocar(TelaSelecaoEquipe, estado, somar)
+
+    def apos_escolha(self, estado):
+        """Depois de escolher (e montar) uma equipe: oferece mais uma, em outra categoria (uma por categoria)."""
+        from .. import state
+        ja = {c for c, _ in state.equipes_do_usuario(estado)}
+        restam = [c for c, cc in estado["categorias"].items()
+                  if c not in ja and any(e.get("ativa") for e in cc["equipes"].values())]
+        if not estado.get("multiplayer") and restam and messagebox.askyesno(
+                "Novo jogo", "Gerenciar também uma equipe de outra categoria?\n(No máximo uma equipe por "
+                             "categoria; troque entre elas na tela principal.)", parent=self.root):
+            self.selecao_equipe(estado, somar=True)
+            return
+        self.gestao(estado)
 
     def desenvolvimento_inicial(self, estado):
         from .novo_jogo import TelaDesenvolvimentoInicial
@@ -241,9 +254,13 @@ class App:
                 campeonato.registrar_teste(estado, cid, pista, ev_)
             else:
                 campeonato.registrar_corrida(estado, cid, pista, ev_)
-            routines.avancar_semana(estado)
             self._maximizar(False)
             self.root.geometry(geometria)
+            if routines.eventos_pendentes_do_usuario(estado):
+                self.gestao(estado)                   # outra equipe sua tem evento nesta semana
+                self.root.after(100, self.tela.continuar)
+                return
+            routines.avancar_semana(estado)
             self.gestao(estado)
 
         self._maximizar(True)
