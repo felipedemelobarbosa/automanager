@@ -284,6 +284,12 @@ multiplier), Chassis / Engine / Driver weight `peso_chassis` / `peso_motor` / `p
 | Fee factor | `contratos.fator_multa` | Termination fee = factor × value per race × races left. When a contract (driver, chassis or engine) is signed to start in a future season while the current one still runs then, the fee covers only the overlapping races and the current contract is shortened to end the season before. |
 | Sponsorship: search chance/week, performance weight, offer validity | `mercado_patrocinio.prob_busca_semanal`, `peso_desempenho`, `validade_oferta_semanas` | How free sponsors look for teams. |
 | Minimum reserve, Use of surplus cash | `financas.reserva_minima`, `uso_do_excedente` | AI teams' cash management. Minimum reserve: share of the average budget the AI keeps in cash (0.15). Use of surplus cash: share of the cash above the reserve the AI spends on development per season (0.33 ≈ spread over about 3 seasons); the automatic cost calibration counts this spending, so the starting cash does not make cars jump in the first season. |
+| Facilities: evolve | `estrutura.ativa` | Default on. In games started from this version, team facilities (`recursos`) change: works, maintenance and wear. Off = fixed at the database value. |
+| Facilities: cost per point | `estrutura.custo_ponto` | Cost of +1 point up to level 50, as a share of the average budget (0.015). Above 50 each point costs × (1 + ((level − 50)/25)²), about 3.7% at 80. Paid in weekly instalments; the points arrive at the season change. |
+| Facilities: works per season | `estrutura.max_por_temporada` | Points that can be built in one season (8). |
+| Facilities: maintenance per point | `estrutura.manutencao` | Yearly maintenance per facilities point, as a share of the average budget (0.0006: level 50 = 3% of the budget, 90 = 5.4%). It counts as a fixed cost in budget forecasts. |
+| Facilities: minimum / maximum wear | `estrutura.desgaste_min` / `desgaste_max` | Points lost at the season change without maintenance: from the minimum (level up to 50) to the maximum (level 90+), in proportion to the weeks without maintenance (1 / 3). |
+| Facilities: team created in game | `estrutura.nivel_equipe_nova` | Starting facilities of teams created during the game, single player and multiplayer (35). |
 | Loan interest (per year), Loan limit, Default term (seasons) | `financas.juros_anual`, `limite_emprestimo`, `prazo_temporadas` | Limit × average budget × (0.5 + resources/100). |
 | Weeks until bankruptcy | `financas.semanas_para_falencia` | Negative cash with no credit for this long = bankruptcy. |
 | Teams that may appear | `novas_equipes` | Table of inactive teams (Team, Year): with a year they appear in that year; empty year = random. |
@@ -382,7 +388,7 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 | ID, Name, Nationality | `id`, `nome`, `nacionalidade` | |
 | Active | `ativa` | Inactive teams may appear later. |
 | Main / Secondary colour | `cor`, `cor_secundaria` | `#RRGGBB`. Empty = automatic colour. |
-| Resources | `recursos` | Team structure (0–100): starting cash, appeal to drivers (40% of the team's prospects), precision of the AI's setup and strategy, loan limit. |
+| Facilities | `recursos` | Team facilities (0–100): starting cash, appeal to drivers (40% of the team's prospects), precision of the AI's setup and strategy, loan limit, and car development: a brand-new design gets (facilities − series average)/10 points on every attribute and the car carried into next season loses × (1.3 − 0.6 × (facilities − series average + 50)/100) (at the series average: +0 and the normal loss). In new games it evolves (see Facilities in the category). AI teams aim for the database level that matches their budget rank, so the series average stays near the database. |
 | Wikipedia article, Logo | `wikipedia`, `logotipo` | |
 | Starting cash (USD) | `caixa` | Empty = from the average budget and resources. |
 | Year of entry | `ano_surgimento` | For inactive teams. Empty = random. |
@@ -490,3 +496,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-11-25 | Development: the AI plans its development budget with the larger of the contract-based income forecast and last season's real income; the yearly cost-calibration correction is proportional to the gap, at most ±10% per season (was cubic, −15%/+20%). Removes the chassis dip in the 2nd season. |
 | 2026-11-27 | Multiplayer: the commissioner can set next season's calendar with the editor's calendar form (turn events on/off, weeks, laps, new tracks); in that season it replaces the random calendar changes. New or re-timed tracks get the entered times as `tempos_por_ano` for that year. |
 | 2026-11-28 | Team principal career (on/off per game or league) uses the series `tier`: lower series for a fired team principal, reputation weight and seat requirement. A player can manage several teams (one per series). |
+| 2026-11-29 | Facilities (`recursos`) evolve in new games: works, maintenance, wear (new `categoria.estrutura` settings); effects on car development centred on the series average; teams created during the game start at 35. |

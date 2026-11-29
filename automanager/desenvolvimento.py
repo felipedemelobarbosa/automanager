@@ -138,11 +138,24 @@ def projeto_permitido(st, cid, parte, ano_novo=None):
     return not regulamento.carro_mantido(st, cid, parte, ano_novo)
 
 
-def perda_manutencao(st, cid, parte, ano_novo=None):
-    """Perda do carro atual na passagem para a próxima temporada (com o regulamento anunciado)."""
+def perda_manutencao(st, cid, parte, ano_novo=None, eq=None):
+    """Perda do carro atual na passagem para a próxima temporada (com o regulamento anunciado). Com a equipe, a
+    estrutura dela pesa: × (1,3 − 0,6 × f/100), f = estrutura centrada na média da database da categoria (a média
+    vale 50: neutra; 50 pontos acima = 30% menor; 50 abaixo = 30% maior)."""
     if regulamento.carro_mantido(st, cid, parte, ano_novo):
         return 0.0
-    return min(1.0, config(st, cid).get("perda_manutencao", 0.3) + regulamento.perda_extra(st, cid, parte, ano_novo))
+    perda = config(st, cid).get("perda_manutencao", 0.3) + regulamento.perda_extra(st, cid, parte, ano_novo)
+    if eq is not None:
+        from . import estrutura
+        perda *= 1.3 - 0.6 * estrutura.fator(st, cid, eq) / 100
+    return min(1.0, max(0.0, perda))
+
+
+def bonus_projeto_novo(st, cid, eq):
+    """Pontos a mais (ou a menos) em cada atributo de um projeto novo pela estrutura: (estrutura − média da
+    categoria) / 10."""
+    from . import estrutura
+    return round((estrutura.fator(st, cid, eq) - 50) / 10)
 
 
 # ---------------------------------------------------------------- carro desta temporada
@@ -196,19 +209,20 @@ def base_projeto(st, cid, eq, parte, modo=None, ano_novo=None):
         return {k: 0 for k in atributos_da_parte(parte)}          # cliente: chassis próprio só do zero
     if modo == "novo" and projeto_permitido(st, cid, parte, ano_novo):
         return {k: 0 for k in atributos_da_parte(parte)}
-    perda = perda_manutencao(st, cid, parte, ano_novo)
+    perda = perda_manutencao(st, cid, parte, ano_novo, eq)
     return {k: int(atuais.get(k, 0) * (1 - perda)) for k in atributos_da_parte(parte)}
 
 
 def valores_projeto(st, cid, eq, parte, ano_novo=None):
     base = base_projeto(st, cid, eq, parte, ano_novo=ano_novo)
+    b = bonus_projeto_novo(st, cid, eq)                  # projeto novo: a estrutura melhora (ou piora) o carro
     if (eq.get(parte) or {}).get("origem") != "proprio" and projeto(eq, parte)["modo"] == "novo":
         inv = projeto(eq, parte)["investido"]
-        return {k: min(MAXIMO, base[k] + inv.get(k, 0)) for k in base}
+        return {k: max(0, min(MAXIMO, base[k] + inv.get(k, 0) + b)) for k in base}
     if projeto(eq, parte)["modo"] != "novo" or not projeto_permitido(st, cid, parte, ano_novo):
         return base                                   # manutenção: carro atual com a perda, sem investimento
     inv = projeto(eq, parte)["investido"]
-    return {k: min(MAXIMO, base[k] + inv.get(k, 0)) for k in base}
+    return {k: max(0, min(MAXIMO, base[k] + inv.get(k, 0) + b)) for k in base}
 
 
 def mudar_modo(eq, parte, modo):
@@ -363,13 +377,14 @@ def _escolher_modo_ia(st, cid, eq, parte, verba_anual):
         mudar_modo(eq, parte, "manutencao")
         return
     cfg = config(st, cid)[parte]
-    perda = perda_manutencao(st, cid, parte)
+    perda = perda_manutencao(st, cid, parte, eq=eq)
     atuais = valores_atuais(st, cid, eq, parte)
     if regulamento.limite(st, cid, parte) is not None:
         manut = sum(atuais.values()) / max(1, len(atuais)) * (1 - perda)   # pouco a ganhar no carro atual
     else:
         manut = _estimar(cfg, atuais, verba_anual) * (1 - perda)
-    novo = _estimar(cfg, {k: 0 for k in atributos_da_parte(parte)}, verba_anual * FRACAO_PROJETO_NOVO)
+    novo = _estimar(cfg, {k: 0 for k in atributos_da_parte(parte)}, verba_anual * FRACAO_PROJETO_NOVO) \
+        + bonus_projeto_novo(st, cid, eq)
     mudar_modo(eq, parte, "novo" if novo > manut else "manutencao")
 
 
@@ -381,11 +396,11 @@ def nivel_estimado_proxima(st, cid, eq, parte, verba_anual):
     o melhor); para um cliente, só o projeto novo do zero."""
     cfg = config(st, cid)[parte]
     novo = _estimar(cfg, {k: 0 for k in atributos_da_parte(parte)}, verba_anual * FRACAO_PROJETO_NOVO) \
-        if projeto_permitido(st, cid, parte) else 0.0
+        + bonus_projeto_novo(st, cid, eq) if projeto_permitido(st, cid, parte) else 0.0
     if not pode(st, cid, eq, parte):
         return novo
     atuais = valores_atuais(st, cid, eq, parte)
-    manut = _estimar(cfg, atuais, verba_anual) * (1 - perda_manutencao(st, cid, parte))
+    manut = _estimar(cfg, atuais, verba_anual) * (1 - perda_manutencao(st, cid, parte, eq=eq))
     return max(manut, novo)
 
 

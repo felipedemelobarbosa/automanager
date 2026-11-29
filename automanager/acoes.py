@@ -22,6 +22,8 @@ Ações (campos):
                     equipe (o comissário só reservou a vaga); orçamento sorteado com semente fixa da liga + jogador
   candidatar_tecnico  categoria, equipe, sai ([cid, eid] da equipe que deixa ou None) – carreira de diretor de equipe
   aceitar_oferta_tecnico  categoria, equipe, sai
+  estrutura_obra    pontos – encomenda pontos de estrutura (prontos na virada; pagos em parcelas)
+  estrutura_manutencao  pagar (bool)
 """
 import random
 from contextlib import contextmanager
@@ -136,6 +138,12 @@ def aplicar(st, acao, d):
             state.aplicar_desenvolvimento_inicial(st, cid, eq["id"], chassis, None if pot is None else int(pot), custo)
             eq.pop("dev_inicial_pendente", None)
             return None
+        if acao == "estrutura_obra":
+            from . import estrutura
+            return estrutura.encomendar(st, cid, eq, int(d["pontos"]))
+        if acao == "estrutura_manutencao":
+            from . import estrutura
+            return estrutura.definir_manutencao(st, cid, eq, bool(d["pagar"]))
         if acao in ("candidatar_tecnico", "aceitar_oferta_tecnico"):
             from . import gerencia
             conta = gerencia.conta_da_equipe(st, cid, eq["id"])

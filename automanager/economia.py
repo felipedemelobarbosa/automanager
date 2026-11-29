@@ -118,6 +118,9 @@ def despesas_fixas_previstas(st, cid, eq):
         if info.get("origem") not in (None, "proprio") and info.get("contrato"):
             total += info["contrato"].get("valor_por_corrida", 0) * n
     total += sum(e["parcela"] for e in eq.get("emprestimos", [])) * n
+    from . import estrutura
+    if estrutura.ativa(st, cid) and (eq.get("estrutura") or {}).get("manutencao", True):
+        total += estrutura.manutencao_anual(st, cid, eq)      # manutenção da estrutura (instalações)
     return total
 
 

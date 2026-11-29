@@ -51,6 +51,7 @@ class TestRegulamento(unittest.TestCase):
 
     def test_grande_mudanca(self):
         st = jogo()
+        st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
         forcar(st, ALFA, prob_grande_mudanca=1.0, perda_grande_mudanca=[0.2, 0.2], aumento_importancia_carro=[0.1, 0.1])
         eq = st["categorias"][ALFA]["equipes"]["tucano"]
         antes = dev.valores_projeto(st, ALFA, eq, "chassis")
@@ -343,6 +344,7 @@ class TestChassisCliente(unittest.TestCase):
         self.assertFalse(dev.pode(self.st, ALFA, self.eq, "chassis"))
 
     def test_cliente_volta_a_fazer_o_proprio(self):
+        self.st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
         self.assertIsNone(self.comprar())
         virar(self.st, ALFA)
         mercado.virada_partes(self.st, ALFA)

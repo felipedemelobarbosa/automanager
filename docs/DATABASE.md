@@ -55,6 +55,7 @@ Campos extras que você acrescentar são preservados no savegame.
 | `formato_evento.corrida` | `{nome, tempo_maximo_min, grid_invertido_top}` |
 | `novas_equipes` | `[{equipe: id, ano: n ou null}]` equipes inativas que podem surgir (com ano: naquele ano; sem ano: por sorteio) |
 | `financas` | `{reserva_minima, uso_do_excedente, juros_anual, limite_emprestimo, prazo_temporadas, semanas_para_falencia}`. `uso_do_excedente` (0,33): fração do caixa acima da reserva que o PC investe por temporada; a calibração dos custos de desenvolvimento conta esse gasto (média das 3 primeiras temporadas) |
+| `estrutura` | opcional `{ativa, custo_ponto, max_por_temporada, manutencao, desgaste_min, desgaste_max, nivel_equipe_nova}` (padrões true, 0,015, 8, 0,0006, 1, 3, 35): evolução da estrutura (`recursos`) das equipes nos jogos novos – obras pagas em parcelas e prontas na virada, manutenção anual por ponto (entra nas despesas fixas previstas) e desgaste sem manutenção; ver automanager/estrutura.py |
 | `contratos` | `{fator_multa}`: multa de rescisão = fator × valor por corrida × corridas restantes (contrato novo que começa numa temporada futura: só as corridas que se sobrepõem) |
 | `ponderacao` | matriz de pesos: para `piloto`, `chassis` e `motor`, cada característica (`retas`, `curvas_alta`, `curvas_baixa`, `desgaste`, `dificuldade`, `chuva`, `sessao_treino`, `sessao_classificacao`, `sessao_corrida`) tem pesos sobre os atributos. `peso_caracteristicas` define o peso de cada característica; `importancia_motor_por_caracteristica` quanto o motor pesa em retas e curvas |
 | `pneus.desgaste_quebra` | a partir deste desgaste (%) um furo tende a causar abandono |
@@ -113,6 +114,7 @@ confiabilidade, classificacao, chuva, pneus}, contrato}`
   tem de terminar antes. Na temporada `inicio_ano` ela substitui a atual (os contratos futuros feitos no jogo usam o
   mesmo formato no save).
 - `caixa`: `null` = calculado a partir do orçamento médio e dos recursos
+- `recursos` (estrutura, 0-100): nos jogos novos evolui (categoria.estrutura). Efeitos no desenvolvimento, centrados na média da database da categoria (m): projeto novo com (recursos − m)/10 pontos em cada atributo; perda da manutenção do carro × (1,3 − 0,6 × (recursos − m + 50)/100). A IA busca o nível da database na posição do orçamento dela
 - `cor` / `cor_secundaria` (opcionais): cores da equipe no formato `"#RRGGBB"`. Sem `cor`, o jogo usa uma cor fixa derivada do ID da equipe
 
 ## patrocinadores

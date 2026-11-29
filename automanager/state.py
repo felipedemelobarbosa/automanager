@@ -37,7 +37,8 @@ def _caixa_inicial(equipe, regras):
 
 def financas_zeradas():
     return {"receitas": {"patrocinio": 0.0, "tv": 0.0, "premios": 0.0, "fornecimento": 0.0, "multas": 0.0},
-            "despesas": {"salarios": 0.0, "chassis": 0.0, "motor": 0.0, "desenvolvimento": 0.0, "multas": 0.0}}
+            "despesas": {"salarios": 0.0, "chassis": 0.0, "motor": 0.0, "desenvolvimento": 0.0, "estrutura": 0.0,
+                         "multas": 0.0}}
 
 
 def dono_da_parte(st, cid, eq, parte):
@@ -115,7 +116,9 @@ def novo_jogo(caminhos, semente=None):
     carreira.carregar_novos_do_arquivo(st, st["ano"], rng)
     carreira.referencia_pilotos(st)
     from . import desenvolvimento
-    desenvolvimento.calibrar_custos(st)
+    from . import estrutura
+    estrutura.iniciar(st)                             # a estrutura (recursos) evolui; antes da calibração: a
+    desenvolvimento.calibrar_custos(st)              # manutenção dela entra nas despesas previstas
     desenvolvimento.calibrar_fabricantes(st)
     from . import fornecedores, regulamento, tempo_base
     fornecedores.iniciar(st)
@@ -259,7 +262,9 @@ def nova_equipe(st, cid, nome, nacionalidade, rng=random, cor=None, cor_secundar
         n += 1
         eid = f"{base}{n}"
     orcamento = round(regras["orcamento_medio"] * rng.uniform(0.7, 1.2), -3)
-    eq = {"id": eid, "nome": nome, "ativa": True, "nacionalidade": nacionalidade, "recursos": 50,
+    from . import estrutura
+    recursos = estrutura.cfg(c["categoria"])["nivel_equipe_nova"] if estrutura.ativa(st, cid) else 50
+    eq = {"id": eid, "nome": nome, "ativa": True, "nacionalidade": nacionalidade, "recursos": recursos,
           "caixa": orcamento, "chassis": None, "motor": None, "prob_fechamento": 0.0, "prob_surgimento": 0.0,
           "criada_pelo_usuario": True,
           "financas": {"caixa": orcamento, "ano": financas_zeradas()}}

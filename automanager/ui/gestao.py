@@ -186,6 +186,7 @@ class TelaGestao(tk.Frame):
 
         fin = tk.Menu(mb)
         fin.add_command(label="Finanças e empréstimos...", command=lambda: self._abrir(financas_tela.JanelaFinancas, st))
+        fin.add_command(label="Estrutura (instalações)...", command=lambda: self._abrir(financas_tela.JanelaEstrutura, st))
         mb.add_cascade(label="Finanças", menu=fin, underline=0)
 
         hist = tk.Menu(mb)
@@ -342,7 +343,8 @@ class TelaGestao(tk.Frame):
                    "multas": "Multas recebidas",
                    "emprestimos": "Empréstimos recebidos"}
         nomes_d = {"salarios": "Salários de pilotos", "chassis": "Contrato de chassis", "motor": "Contrato de motor",
-                   "desenvolvimento": "Desenvolvimento", "multas": "Multas pagas", "emprestimos": "Parcelas de empréstimos"}
+                   "desenvolvimento": "Desenvolvimento", "estrutura": "Estrutura (obras e manutenção)",
+                   "multas": "Multas pagas", "emprestimos": "Parcelas de empréstimos"}
         linhas = [("Receitas", rec, True)] + [("   " + nomes_r.get(k, k), v, False) for k, v in fa["receitas"].items()] + \
                  [("Despesas", desp, True)] + [("   " + nomes_d.get(k, k), v, False) for k, v in fa["despesas"].items()]
         for i, (n, v, neg) in enumerate(linhas):

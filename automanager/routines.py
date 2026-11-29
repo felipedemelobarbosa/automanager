@@ -9,7 +9,7 @@ Ordem da semana:
 """
 import random
 
-from . import gerencia, saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
+from . import estrutura, gerencia, saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
     fornecedores, tempo_base
 from .state import financas_zeradas, lancar, noticia, pilotos_da_equipe
 
@@ -33,6 +33,7 @@ def avancar_semana(st, rng=random):
     mercado.rotina_pilotos(st, rng)
     mercado.rotina_patrocinadores(st, rng)
     gerencia.semanal(st, rng)                         # carreira de diretor de equipe: vagas, ofertas, candidaturas
+    estrutura.semanal(st)                             # estrutura: decisões da IA, manutenção e obras
     st["semana"] += 1
     if st["semana"] > SEMANAS_POR_TEMPORADA:
         nova_temporada(st, rng)
@@ -213,7 +214,8 @@ def nova_temporada(st, rng=random):
             eq["financas"]["ano"] = financas_zeradas()
         c["categoria"]["ano"] = st["ano"]
         _inflacao(st, cid, rng)
-    desenvolvimento.aplicar_projetos(st, st["ano"])
+    desenvolvimento.aplicar_projetos(st, st["ano"])  # usa a estrutura da temporada que acabou
+    estrutura.virada(st, ano_ant)                     # depois: desgaste, obras prontas
     desenvolvimento.evoluir_fabricantes(st, rng)
     fornecedores.evoluir(st, rng)
     from . import calendario_liga

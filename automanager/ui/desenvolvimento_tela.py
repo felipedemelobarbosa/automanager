@@ -18,7 +18,9 @@ class PainelDev(tk.Frame):
         self.linhas = {}       # (parte, atributo) -> (IntVar, label custo, valor atual)
         self.modos = {}
         cfg = dev.config(st, cid)
-        perda = cfg.get('perda_manutencao', 0.3) * 100
+        from .. import estrutura
+        f_est = estrutura.fator(st, cid, eq)
+        perda = cfg.get('perda_manutencao', 0.3) * (1.3 - 0.6 * f_est / 100) * 100
         texto = (f"Carro da PRÓXIMA temporada – escolha UMA das opções:\n"
                  f"• Manutenção: o carro atual, como estiver no fim da temporada, com perda de {perda:.0f}% em cada "
                  f"atributo. Não há investimento (melhorar o carro desta temporada também melhora a manutenção).\n"
@@ -28,6 +30,10 @@ class PainelDev(tk.Frame):
             texto = ("Carro da PRÓXIMA temporada – chassis: escolha UMA das opções:\n"
                      "• Comprar no Mercado: contrato com um fornecedor ou outra equipe (Mercado > Chassis).\n"
                      "• Projeto novo: chassis próprio, começa do zero e recebe investimento ponto a ponto.")
+        if proxima and estrutura.ativa(st, cid):
+            texto += (f"\nEstrutura {estrutura.nivel(eq)} (média da categoria {estrutura.media_base(st, cid):.0f}): "
+                      f"perda da manutenção {perda:.0f}% e projeto novo com {dev.bonus_projeto_novo(st, cid, eq):+d} "
+                      f"em cada atributo (na média: 30% e +0).")
         tk.Label(self, text=texto, justify="left", wraplength=700).pack(anchor="w", pady=(0, 6))
         avisos = []                         # regulamento: limites e grande mudança
         for parte in dev.PARTES:
@@ -41,7 +47,7 @@ class PainelDev(tk.Frame):
                     extra = regulamento.perda_extra(st, cid, parte)
                     if extra:
                         avisos.append(f"Regulamento {st['ano'] + 1}: grande mudança – a manutenção do {nome} perde "
-                                      f"{dev.perda_manutencao(st, cid, parte) * 100:.0f}% (mais {extra * 100:.0f}%).")
+                                      f"{dev.perda_manutencao(st, cid, parte, eq=eq) * 100:.0f}% (mais {extra * 100:.0f}%).")
                     lim = regulamento.limite(st, cid, parte, st["ano"] + 1)
                     if lim is not None:
                         avisos.append(f"Regulamento {st['ano'] + 1}: desenvolvimento do {nome} "
@@ -138,7 +144,7 @@ class PainelDev(tk.Frame):
                 lbl.configure(text="Projeto novo: defina os alvos e clique em Investir.")
             else:
                 lbl.configure(text=f"Manutenção: valores do carro atual com a perda de "
-                                   f"{dev.perda_manutencao(self.j.st, self.j.cid, parte) * 100:.0f}% (sem investimento).")
+                                   f"{dev.perda_manutencao(self.j.st, self.j.cid, parte, eq=eq) * 100:.0f}% (sem investimento).")
         self.recalcular()
 
     def _modo(self, parte):

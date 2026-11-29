@@ -20,7 +20,8 @@ NOMES_RECEITAS = {"patrocinio": "Patrocínios", "tv": "Renda de TV", "premios": 
                   "fornecimento": "Venda de chassis/motor", "multas": "Multas recebidas",
                   "emprestimos": "Empréstimos recebidos"}
 NOMES_DESPESAS = {"salarios": "Salários de pilotos", "chassis": "Contrato de chassis", "motor": "Contrato de motor",
-                  "desenvolvimento": "Desenvolvimento", "multas": "Multas pagas",
+                  "desenvolvimento": "Desenvolvimento", "estrutura": "Estrutura (obras e manutenção)",
+                  "multas": "Multas pagas",
                   "emprestimos": "Parcelas de empréstimos"}
 TIPOS_PISTA = {"mista": "mista", "oval": "oval", "rua": "pista de rua"}
 
@@ -315,7 +316,7 @@ class Exportador:
                 + (f'<img class="logo" src="{logo}" alt="">' if logo else "")
                 + f'<h3>{self.bandeira(eq.get("nacionalidade"))}{e(eq["nome"])}</h3>'
                 f'<div>{t("Categoria")}: {e(c["categoria"]["nome"])} · {t("Posição no campeonato")}: '
-                f'{pos or "-"} · {t("Recursos")}: {eq.get("recursos", "-")}/100</div>'
+                f'{pos or "-"} · {t("Estrutura")}: {eq.get("recursos", "-")}/100</div>'
                 f'<div>{t("Chassis")}: {e((ch or {}).get("nome", "-"))} · {t("Motor")}: {e((mo or {}).get("nome", "-"))}</div>'
                 f'<div>{t("Pilotos")}: {pilotos}</div>{caixa}</div>')
 
@@ -512,7 +513,7 @@ class Exportador:
                 cid, state.pilotos_da_equipe(st, cid, eq["id"]), equipe=False), id_=eq["id"]))
         corpo = self.secao(t("Equipes"), self.tabela(
             [(t("Equipe"), ""), (t("País"), ""), (t("Chassis"), ""), (t("Motor"), ""), (t("Pilotos titulares"), ""),
-             (t("Recursos"), "num"), (t("Vitórias"), "num"), (t("Pts"), "num")], linhas)) + "".join(cartoes)
+             (t("Estrutura"), "num"), (t("Vitórias"), "num"), (t("Pts"), "num")], linhas)) + "".join(cartoes)
         self.pagina(f"{cid}-equipes.html", f'{c["categoria"]["nome"]} {st["ano"]} – {t("Equipes")}', corpo)
 
     def _tabela_pilotos(self, cid, pilotos, equipe=True):

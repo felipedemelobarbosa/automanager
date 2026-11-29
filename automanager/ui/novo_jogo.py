@@ -136,7 +136,7 @@ class TelaSelecaoEquipe(tk.Frame):
         meio.pack(fill="both", expand=True)
         esq = w.Grupo(meio, "Equipes")
         esq.pack(side="left", fill="both", expand=True)
-        cols = [("equipe", "Equipe"), ("pais", "País"), ("recursos", "Recursos"), ("carro", "Carro"),
+        cols = [("equipe", "Equipe"), ("pais", "País"), ("recursos", "Estrutura"), ("carro", "Carro"),
                 ("caixa", "Orçamento")]
         fr, self.tv = w.tabela(esq, cols, 16, {"equipe": 190, "pais": 110, "recursos": 70, "carro": 60, "caixa": 130},
                                {"recursos": "center", "carro": "center", "caixa": "e"}, cores=True)
@@ -193,7 +193,7 @@ class TelaSelecaoEquipe(tk.Frame):
         ch = state.chassis_da_equipe(self.st, self.cid, eq)
         mo = state.motor_da_equipe(self.st, self.cid, eq)
         origem_m = {"proprio": "próprio", "equipe": "de outra equipe", "fabricante": "de fabricante"}
-        linhas = [eq["nome"], f"País: {eq['nacionalidade']}", f"Recursos: {eq['recursos']}/100",
+        linhas = [eq["nome"], f"País: {eq['nacionalidade']}", f"Estrutura: {eq['recursos']}/100",
                   f"Orçamento: {dinheiro(eq['financas']['caixa'])}", "",
                   f"Chassis: {ch['nome'] if ch else '-'} ({'próprio' if (eq.get('chassis') or {}).get('origem') == 'proprio' else 'de terceiros'})",
                   f"Motor: {mo['nome'] if mo else '-'} ({origem_m.get((eq.get('motor') or {}).get('origem'), '-')})",

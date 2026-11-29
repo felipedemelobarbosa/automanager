@@ -39,6 +39,7 @@ class TestDesenvolvimento(unittest.TestCase):
 
     def test_investir_atual_e_manutencao(self):
         st = novo()
+        st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
         eq = st["categorias"]["formula_alfa"]["equipes"]["vortex"]
         antes = dev.valores_atuais(st, "formula_alfa", eq, "chassis")["grip"]
         caixa = eq["financas"]["caixa"]
@@ -54,6 +55,7 @@ class TestDesenvolvimento(unittest.TestCase):
 
     def test_projeto_novo_parte_do_zero(self):
         st = novo()
+        st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
         eq = st["categorias"]["formula_alfa"]["equipes"]["vortex"]
         dev.mudar_modo(eq, "chassis", "novo")
         self.assertTrue(all(v == 0 for v in dev.valores_projeto(st, "formula_alfa", eq, "chassis").values()))
@@ -284,6 +286,7 @@ class TestImportadorGenerico(unittest.TestCase):
 class TestRodada4(unittest.TestCase):
     def test_manutencao_nao_aceita_investimento(self):
         st = novo()
+        st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
         eq = st["categorias"]["formula_alfa"]["equipes"]["vortex"]
         dev.mudar_modo(eq, "chassis", "manutencao")
         with self.assertRaises(ValueError):
