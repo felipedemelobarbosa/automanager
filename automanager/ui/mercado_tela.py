@@ -262,7 +262,10 @@ class JanelaPartes(w.Dialogo):
         fr, self.tv = w.tabela(self.corpo, cols, 10, {"nome": 160, "orig": 150, "nota": 70, "valor": 110, "disp": 180},
                                {"nota": "center", "valor": "e"}, estica={"nome", "disp"}, cores=70)
         fr.pack(fill="both", expand=True)
-        self.tv.bind("<<TreeviewSelect>>", lambda e: (self._logo(), self._oferta_padrao(), self._total()))
+        self.lbl_prev = tk.Label(self.corpo, text="", anchor="w", justify="left", fg=w.CINZA_ESCURO, wraplength=780)
+        self.lbl_prev.pack(fill="x")
+        self.tv.bind("<<TreeviewSelect>>", lambda e: (self._logo(), self._oferta_padrao(), self._total(),
+                                                       self._previsao()))
         g = w.Grupo(self.corpo, "Proposta ao fornecedor" if self.neg else "Fechar contrato")
         g.pack(fill="x", pady=(6, 0))
         self.v_ct = _form_contrato(g, 0, ano_atual=st["ano"])
@@ -313,12 +316,25 @@ class JanelaPartes(w.Dialogo):
                 txt += f"\nPróxima temporada: {nome_f} ({contratos.descricao(fut['contrato'])})"
             else:
                 txt += f"\nA partir de {ano_f}: {nome_f} ({contratos.descricao(fut['contrato'])})"
+        if mercado.clausula_ativa(self.st, self.eq, self.parte):
+            cl = info["contrato"]["clausula"]
+            txt += f"\nCláusula de desempenho: nível {cl['para']:.0f} (contratado com {cl['de']:.0f}) – rescisão sem " \
+                   f"multa até a semana {cl['ate_semana']}."
         pr = mercado.proposta_parte_pendente(self.st, self.cid, self.eq["id"], self.parte)
         if pr:
             txt += f"\nProposta aguardando resposta: {tabela.get(pr['id'], {}).get('nome', pr['id'])} – " \
                    f"{dinheiro(pr['valor_por_corrida'])}/corrida"
         self.lbl_atual.configure(text=txt)
         self._logo()
+
+    def _previsao(self):
+        from .. import fornecedores
+        sel = self.tv.selection()
+        tabela = self.c["chassis" if self.parte == "chassis" else "motores"]
+        ent = tabela.get(sel[0]) if sel else None
+        self.lbl_prev.configure(text=fornecedores.previsao(self.st, self.cid, self.parte, ent) + "\n" +
+                                "Comprou para a próxima temporada e a peça de fornecedor caiu mais de 3 pontos? "
+                                "Rescisão sem multa até a semana 4." if ent else "")
 
     def _valor(self):
         sel = self.tv.selection()

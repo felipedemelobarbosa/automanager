@@ -52,7 +52,8 @@ class TestRegulamento(unittest.TestCase):
     def test_grande_mudanca(self):
         st = jogo()
         st["estrutura_evolui"] = False                  # regra pura (sem efeito da estrutura)
-        forcar(st, ALFA, prob_grande_mudanca=1.0, perda_grande_mudanca=[0.2, 0.2], aumento_importancia_carro=[0.1, 0.1])
+        forcar(st, ALFA, prob_grande_mudanca=1.0, perda_grande_mudanca=[0.2, 0.2], aumento_importancia_carro=[0.1, 0.1],
+               partes_grande_mudanca={"chassis": 1, "motor": 0, "ambos": 0})    # só o chassis (sorteio fixo)
         eq = st["categorias"][ALFA]["equipes"]["tucano"]
         antes = dev.valores_projeto(st, ALFA, eq, "chassis")
         self.assertEqual(anunciar(st, ALFA), [ALFA])

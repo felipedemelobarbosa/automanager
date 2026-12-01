@@ -272,10 +272,13 @@ volta completa, a corrida é cancelada e ninguém pontua.
   pagam o pedido na hora). No multijogador, a oferta vai nas ordens.
 - `categoria.regulamento` (padrão desligado; a database de exemplo liga): no meio da temporada (`semana_anuncio`,
   30) a categoria anuncia as regras da temporada seguinte, aplicadas na virada:
-  - grande mudança (`prob_grande_mudanca` 0,2): a manutenção do chassis perde mais (`perda_grande_mudanca`
-    [0,15, 0,30], somada à perda normal) e a importância do carro sobe (`aumento_importancia_carro` [0,05, 0,10]).
-    Sem desenvolvimento de chassis, todos os fornecedores lançam modelo novo. Nas temporadas sem grande mudança a
-    importância do carro volta ao valor da database (`convergencia_por_temporada` 0,02);
+  - grande mudança (`prob_grande_mudanca` 0,2): cobre o chassis, o motor ou os dois, sorteados pelos pesos
+    `partes_grande_mudanca` ({chassis: 0,6, motor: 0,2, ambos: 0,2}). Na parte coberta que as equipes desenvolvem,
+    a manutenção perde mais (`perda_grande_mudanca` [0,15, 0,30], somada à perda normal); peças de fornecedor
+    ganham modelo novo obrigatório; motores de fabricante (categorias com desenvolvimento) recebem a variação de
+    modelo novo centrada em zero (a ordem entre eles muda). A importância do carro sobe
+    (`aumento_importancia_carro` [0,05, 0,10]). Nas temporadas sem grande mudança a importância do carro volta ao
+    valor da database (`convergencia_por_temporada` 0,02);
   - limite de desenvolvimento (`prob_limite_desenvolvimento` 0,15) de uma parte que as equipes desenvolvem, por
     `limite_duracao` [2, 4] temporadas: congelado (`prob_congelamento` 0,5) ou no máximo
     `limite_pontos_por_temporada` [2, 5] pontos por atributo por temporada. A 1ª temporada do limite recebe o carro
@@ -283,6 +286,11 @@ volta completa, a corrida é cancelada e ninguém pontua.
     novo;
   - ajuste pequeno (`prob_ajuste_importancia` 0,15, ± `ajuste_importancia` 0,03) da importância do carro, entre
     `importancia_carro_min` (0,3) e `importancia_carro_max` (0,8); a do piloto é o complemento.
+- Contrato de chassis/motor de fornecedor ou fabricante que começa numa temporada futura guarda o nível da peça na
+  assinatura. Se na virada a peça chegar mais de 3 pontos abaixo (média dos atributos ou potência), a equipe pode
+  rescindir sem multa até a semana 4 (cláusula de desempenho); as equipes do PC usam a cláusula se houver peça 3+
+  pontos melhor no orçamento. Peças feitas por outra equipe (carro do ano seguinte da dona) não têm a cláusula.
+  O Mercado mostra como a peça deve mudar na virada (atualização, modelo novo, regra nova, limite).
   Referência real (F1): grandes mudanças em 1989, 1994-95, 1998, 2009, 2014, 2017, 2022 e 2026; motor congelado em
   2007-2014 e 2022-2025. O que foi anunciado aparece nas notícias, em Histórico > Regulamento e na tela de
   desenvolvimento.

@@ -644,6 +644,10 @@ def evoluir_fabricantes(st, rng):
             m["potencia"] = int(max(manut, novo))
             if lim is not None:                        # regulamento: sem perda, ganho limitado
                 m["potencia"] = antes + min(lim, max(0, m["potencia"] - antes))
+            elif regulamento.grande_mudanca_parte(st, cid, "motor", st["ano"]):
+                from . import fornecedores                 # regra nova de motores: modelo novo, ordem embaralha
+                lo, hi = (int(x) for x in fornecedores.cfg(c["categoria"])["novo_modelo"])
+                m["potencia"] = int(max(1, min(99, m["potencia"] + rng.randint(lo, hi) - (lo + hi) / 2)))
             if m["potencia"] != antes:
                 noticia(st, f"{m['nome']}: o fabricante apresenta a evolução do motor ({antes} → {m['potencia']}).",
                         cid, "desenvolvimento")

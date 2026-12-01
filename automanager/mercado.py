@@ -261,6 +261,8 @@ def multa_parte(st, cid, eq, parte, a_partir_de=None):
     info = eq.get(parte) or {}
     if info.get("origem") in (None, "proprio"):
         return 0.0
+    if clausula_ativa(st, eq, parte):
+        return 0.0                                    # cláusula de desempenho: sai sem multa
     return multa(st, info.get("contrato"), cid, a_partir_de=a_partir_de)
 
 
@@ -274,9 +276,15 @@ def rescindir_parte(st, cid, eq, parte):
     nome_ent = tabela.get(eq[parte]["id"], {}).get("nome", eq[parte]["id"])
     fab = (tabela.get(eq[parte]["id"], {}).get("fabricante") or {})
     dono = fab.get("equipe") if fab.get("tipo") == "equipe" else tabela.get(eq[parte]["id"], {}).get("equipe")
-    if dono in st["categorias"][cid]["equipes"]:
+    sem_multa = clausula_ativa(st, eq, parte)
+    if dono in st["categorias"][cid]["equipes"] and valor:
         lancar(st["categorias"][cid]["equipes"][dono], "receitas", "multas", valor)
     eq[parte] = None
+    if sem_multa:
+        noticia(st, f"{quem(st, cid, eq['id'])} usa a cláusula de desempenho e rescinde o contrato de {parte} "
+                    f"({nome_ent}) sem multa.", cid, "usuario" if eh_usuario(st, cid, eq["id"]) else "contrato",
+                equipe=eq["id"])
+        return 0.0
     noticia(st, f"{quem(st, cid, eq['id'])} rescinde o contrato de {parte} ({nome_ent}) e paga multa de "
                 f"{dinheiro(valor)}.", cid, "usuario" if eh_usuario(st, cid, eq["id"]) else "contrato", equipe=eq["id"])
     return valor
@@ -924,6 +932,10 @@ def contratar_parte(st, cid, eq, parte, ent_id, duracao, unidade, inicio, rescin
         eq[parte] = novo
     else:
         ct["inicio_ano"] = ano
+        da_equipe = ent.get("equipe") if parte == "chassis" else (ent.get("fabricante") or {}).get("tipo") == "equipe"
+        if not da_equipe:                                 # cláusula de desempenho: peças de fornecedor/fabricante
+            from . import fornecedores
+            ct["nivel_assinatura"] = round(fornecedores.nivel(ent, parte), 1)
         atual = (eq.get(parte) or {}).get("contrato")
         if atual and (eq.get(parte) or {}).get("origem") != "proprio" and fim_do_contrato(st, atual, cid) >= ano:
             # o contrato atual se sobrepõe: paga a multa só pelas temporadas que se sobrepõem e encurta até ano − 1
@@ -1095,6 +1107,8 @@ def rotina_partes(st, rng=random):
                     continue
                 if parte == "chassis" and st["semana"] >= inicio and _decidir_chassis_ia(st, cid, eq, rng):
                     continue
+                if clausula_ativa(st, eq, parte) and _usar_clausula_ia(st, cid, eq, parte, rng):
+                    continue
                 if not tem_parte_ativa(eq, parte):
                     ent = _escolha_ia(st, cid, eq, parte)
                     if ent:
@@ -1106,6 +1120,20 @@ def rotina_partes(st, rng=random):
                     ent = _escolha_ia(st, cid, eq, parte)
                     if ent:
                         _contratar_ia(st, cid, eq, parte, ent, rng.choice([1, 2]), "proxima", rng)
+
+
+def _usar_clausula_ia(st, cid, eq, parte, rng):
+    """PC com a cláusula de desempenho: troca se houver peça pelo menos 3 pontos melhor que cabe no caixa."""
+    c = st["categorias"][cid]
+    tabela = c["chassis" if parte == "chassis" else "motores"]
+    atual = tabela.get(eq[parte]["id"])
+    alt = _escolha_ia(st, cid, dict(eq, **{parte: None}), parte)
+    if not atual or not alt or alt["id"] == atual["id"] or \
+            nota_parte(alt, parte, c["categoria"]) < nota_parte(atual, parte, c["categoria"]) + 3:
+        return False
+    rescindir_parte(st, cid, eq, parte)
+    _contratar_ia(st, cid, eq, parte, alt, rng.choice([1, 2]), "agora", rng)
+    return True
 
 
 def fim_de_corrida_partes(st, cid):
@@ -1121,6 +1149,36 @@ def fim_de_corrida_partes(st, cid):
                 eq[parte] = None
                 noticia(st, f"Termina o contrato de {parte} da {eq['nome']}.", cid,
                         "usuario" if eh_usuario(st, cid, eq["id"]) else "contrato", equipe=eq["id"])
+
+
+CLAUSULA_QUEDA = 3          # pontos abaixo do nível da assinatura que liberam a rescisão sem multa
+CLAUSULA_SEMANAS = 4        # semanas do início da temporada em que a cláusula vale
+
+
+def _verificar_clausula(st, cid, eq, parte):
+    """Contrato comprado para esta temporada: se a peça chegou mais de CLAUSULA_QUEDA pontos abaixo do nível em que
+    foi assinada, a equipe pode rescindir sem multa até a semana CLAUSULA_SEMANAS."""
+    from . import fornecedores
+    info = eq.get(parte) or {}
+    ct = info.get("contrato") or {}
+    ent = st["categorias"][cid]["chassis" if parte == "chassis" else "motores"].get(info.get("id"))
+    if not ent or ct.get("nivel_assinatura") is None:
+        return
+    agora = fornecedores.nivel(ent, parte)
+    if agora < ct["nivel_assinatura"] - CLAUSULA_QUEDA:
+        ct["clausula"] = {"ano": st["ano"], "ate_semana": CLAUSULA_SEMANAS, "de": ct["nivel_assinatura"],
+                          "para": round(agora, 1)}
+        if eh_usuario(st, cid, eq["id"]):
+            noticia(st, f"Cláusula de desempenho: o {ent['nome']} chegou com nível {agora:.0f} (contratado com "
+                        f"{ct['nivel_assinatura']:.0f}). {quem(st, cid, eq['id'])} pode rescindir sem multa até a "
+                        f"semana {CLAUSULA_SEMANAS} (Mercado > {'Chassis' if parte == 'chassis' else 'Motor'}).", cid,
+                    "usuario", equipe=eq["id"])
+    ct.pop("nivel_assinatura", None)
+
+
+def clausula_ativa(st, eq, parte):
+    cl = ((eq.get(parte) or {}).get("contrato") or {}).get("clausula")
+    return bool(cl) and cl["ano"] == st["ano"] and st["semana"] <= cl["ate_semana"]
 
 
 def virada_partes(st, cid):
@@ -1139,6 +1197,7 @@ def virada_partes(st, cid):
             if fut and _ano_futuro_parte(st, fut) <= st["ano"] and \
                     (not tem_parte_ativa(eq, parte) or info.get("origem") == "proprio"):
                 eq[parte] = eq.pop(f"{parte}_futuro")     # inclui quem trocou o chassis próprio por um comprado
+                _verificar_clausula(st, cid, eq, parte)
             if eq.get("ativa") and not tem_parte_ativa(eq, parte) and eh_usuario(st, cid, eq["id"]) \
                     and opcoes(st, cid, eq, parte):
                 noticia(st, f"ATENÇÃO: {quem(st, cid, eq['id'], True)} está sem {parte} para {st['ano']} (Mercado > "

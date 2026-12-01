@@ -166,7 +166,8 @@ season change. Off by default (imported seasons); on in the example database.
 | Regulation changes | `regulamento.ativo` | On/off. |
 | Announcement week | `regulamento.semana_anuncio` | Default 30. |
 | Major change: chance per season | `regulamento.prob_grande_mudanca` | Default 0.2 (F1: ~1 every 4 years). |
-| Major change: extra chassis loss (min., max.) | `regulamento.perda_grande_mudanca` | Added to the maintenance loss. Default 0.15, 0.30. Without chassis development, all suppliers launch new models. |
+| Major change: parts covered (weights) | `regulamento.partes_grande_mudanca.chassis` / `motor` / `ambos` | Weights of the draw of which parts a major change covers: chassis only, engine only, both. Default 0.6 / 0.2 / 0.2. Covered supplier parts get a mandatory new model; covered manufacturer engines get the new-model swing (centred on zero, so the order changes); covered parts teams develop lose more in maintenance. |
+| Major change: extra loss of the covered part (min., max.) | `regulamento.perda_grande_mudanca` | Added to the maintenance loss of the covered part (chassis and/or engine) for teams that develop it. Default 0.15, 0.30. |
 | Major change: car importance increase | `regulamento.aumento_importancia_carro` | Default 0.05, 0.10. |
 | Car importance return per season | `regulamento.convergencia_por_temporada` | Without a major change, car importance returns towards the database value. Default 0.02. |
 | Development limit: chance per season | `regulamento.prob_limite_desenvolvimento` | One part (chassis or engine) that teams develop. Default 0.15. |
@@ -497,3 +498,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-11-27 | Multiplayer: the commissioner can set next season's calendar with the editor's calendar form (turn events on/off, weeks, laps, new tracks); in that season it replaces the random calendar changes. New or re-timed tracks get the entered times as `tempos_por_ano` for that year. |
 | 2026-11-28 | Team principal career (on/off per game or league) uses the series `tier`: lower series for a fired team principal, reputation weight and seat requirement. A player can manage several teams (one per series). |
 | 2026-11-29 | Facilities (`recursos`) evolve in new games: works, maintenance, wear (new `categoria.estrutura` settings); effects on car development centred on the series average; teams created during the game start at 35. |
+| 2026-12-01 | Regulation: a major change covers chassis, engine or both (`partes_grande_mudanca`); engines can also get forced new models. Supply contracts for a future season record the part's level; if it arrives more than 3 points lower, the team can cancel without penalty until week 4. |

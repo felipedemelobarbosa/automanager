@@ -6,7 +6,7 @@ regras.evolucao_fornecedores (ver docs/DATABASE.md):
 - reversão: a peça é puxada `reversao` da distância até o nível médio inicial das peças da categoria
   (o nível da database se mantém; a ordem entre os fornecedores muda);
 - o preço por corrida acompanha a mudança do nível (contratos já assinados não mudam).
-Uma grande mudança de regulamento obriga modelo novo de chassis. Limite de desenvolvimento em vigor: sem perda
+Uma grande mudança de regulamento obriga modelo novo das partes que ela cobre (chassis, motor ou os dois). Limite de desenvolvimento em vigor: sem perda
 e no máximo os pontos permitidos.
 Peças que uma equipe desenvolve e motores de fabricante de categorias com desenvolvimento (que evoluem com
 verba própria, desenvolvimento.evoluir_fabricantes) ficam de fora.
@@ -83,7 +83,7 @@ def evoluir(st, rng):
         for parte in ("chassis", "motor"):
             ref = _referencia(st, cid, parte)
             lim = regulamento.limite(st, cid, parte) if regulamento.carro_mantido(st, cid, parte, st["ano"]) else None
-            forcar = parte == "chassis" and regulamento.grande_mudanca(st, cid, st["ano"])
+            forcar = regulamento.grande_mudanca_parte(st, cid, parte, st["ano"])   # regra nova: modelo novo
             for ent in pecas(st, cid, parte):
                 antes = _nivel(ent, parte)
                 novo_modelo = forcar or rng.random() < b["prob_novo_modelo"]
@@ -115,3 +115,33 @@ def evoluir(st, rng):
                 else:
                     txt = f"{ent['nome']}: atualização para {st['ano']} (nível {antes:.0f} → {depois:.0f})."
                 noticia(st, txt, cid, "desenvolvimento")
+
+
+def nivel(ent, parte):
+    return _nivel(ent, parte)
+
+
+def previsao(st, cid, parte, ent):
+    """Texto: como a peça deve mudar na virada para a próxima temporada (para quem compra agora para ela)."""
+    from . import desenvolvimento as dev
+    prox = st["ano"] + 1
+    c = st["categorias"][cid]
+    if ent not in pecas(st, cid, parte):
+        if parte == "chassis" and ent.get("equipe"):
+            return "Na virada: é o carro que a equipe dona fizer para a próxima temporada (projeto dela)."
+        if regulamento.grande_mudanca_parte(st, cid, parte, prox):
+            return (f"Na virada: evolui com a verba do fabricante; a grande mudança de regras para {prox} cobre os "
+                    f"motores (a ordem entre eles pode mudar).")
+        return "Na virada: evolui com a verba do fabricante."
+    b = cfg(c["categoria"])
+    if not b["ativa"]:
+        return "Na virada: a peça não muda (evolução dos fornecedores desligada)."
+    if regulamento.carro_mantido(st, cid, parte, prox):
+        return f"Na virada: limite de desenvolvimento – a peça não perde nível (ganho limitado)."
+    lo, hi = (int(x) for x in b["novo_modelo"])
+    if regulamento.grande_mudanca_parte(st, cid, parte, prox):
+        return (f"Na virada: modelo novo obrigatório pela grande mudança de regras de {prox} – de {lo:+d} a {hi:+d} "
+                f"por atributo, mais a volta ao nível médio da categoria.")
+    v = int(b["variacao_anual"])
+    return (f"Na virada: atualização de {-v:+d} a {v:+d} por atributo, ou modelo novo ({b['prob_novo_modelo'] * 100:.0f}% de "
+            f"chance) de {lo:+d} a {hi:+d}; o preço fica o do contrato.")

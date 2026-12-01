@@ -1,7 +1,9 @@
 """Mudanças de regulamento ao longo das temporadas (categoria.regulamento, ver docs/DATABASE.md).
 
 No meio da temporada (semana_anuncio) a categoria sorteia as regras da temporada seguinte e anuncia:
-- grande mudança: os chassis perdem mais (perda extra na manutenção) e a importância do carro sobe;
+- grande mudança: cobre o chassis, o motor ou os dois (partes_grande_mudanca); a parte coberta perde mais na
+  manutenção (quem desenvolve) ou ganha modelo novo obrigatório (fornecedores e fabricantes), e a importância do
+  carro sobe;
   nas temporadas sem grande mudança, a importância do carro volta aos poucos ao valor da database;
 - limite de desenvolvimento de uma parte (chassis ou motor) por algumas temporadas: congelado (0 ponto) ou com
   um máximo de pontos ganhos por atributo em cada temporada;
@@ -19,7 +21,8 @@ PADRAO = {"ativo": False, "semana_anuncio": 30,
           "prob_limite_desenvolvimento": 0.15, "limite_duracao": [2, 4], "prob_congelamento": 0.5,
           "limite_pontos_por_temporada": [2, 5],
           "prob_ajuste_importancia": 0.15, "ajuste_importancia": 0.03,
-          "importancia_carro_min": 0.3, "importancia_carro_max": 0.8}
+          "importancia_carro_min": 0.3, "importancia_carro_max": 0.8,
+          "partes_grande_mudanca": {"chassis": 0.6, "motor": 0.2, "ambos": 0.2}}
 
 NOME_PARTE = {"chassis": "chassis", "motor": "motor"}
 
@@ -55,14 +58,33 @@ def carro_mantido(st, cid, parte, ano_novo=None):
 
 
 def perda_extra(st, cid, parte, ano_novo=None):
-    """Perda extra do chassis na passagem para `ano_novo` (grande mudança anunciada para esse ano)."""
-    if parte != "chassis":
-        return 0.0
+    """Perda extra do chassis ou do motor na passagem para `ano_novo` (grande mudança anunciada que cobre a parte)."""
     ano_novo = st["ano"] + 1 if ano_novo is None else ano_novo
     an = (st["categorias"][cid].get("regulamento") or {}).get("anuncio") or {}
     if an.get("ano") != ano_novo:
         return 0.0
-    return sum(m.get("perda", 0.0) for m in an.get("mudancas", []) if m["tipo"] == "grande")
+    chave = "perda" if parte == "chassis" else "perda_motor"
+    return sum(m.get(chave, 0.0) for m in an.get("mudancas", []) if m["tipo"] == "grande"
+               and parte in m.get("partes", ["chassis"]))
+
+
+def grande_mudanca_parte(st, cid, parte, ano_novo):
+    """A grande mudança anunciada para `ano_novo` cobre a parte? (anúncios antigos: só o chassis)"""
+    an = (st["categorias"][cid].get("regulamento") or {}).get("anuncio") or {}
+    return an.get("ano") == ano_novo and any(m["tipo"] == "grande" and parte in m.get("partes", ["chassis"])
+                                             for m in an.get("mudancas", []))
+
+
+def _sortear_partes(b, rng):
+    """Partes cobertas por uma grande mudança: chassis, motor ou ambos (partes_grande_mudanca)."""
+    pesos = dict({"chassis": 0.6, "motor": 0.2, "ambos": 0.2}, **(b.get("partes_grande_mudanca") or {}))
+    total = sum(max(0.0, float(v)) for v in pesos.values()) or 1.0
+    r = rng.random() * total
+    for k in ("chassis", "motor", "ambos"):
+        r -= max(0.0, float(pesos.get(k, 0)))
+        if r < 0:
+            return ["chassis", "motor"] if k == "ambos" else [k]
+    return ["chassis"]
 
 
 def grande_mudanca(st, cid, ano_novo):
@@ -104,19 +126,27 @@ def semanal(st, rng):
             continue
         mudancas = []
         carro = c["categoria"]["regras"].get("importancia_carro", 0.5)
-        if rng.random() < b["prob_grande_mudanca"] and not carro_mantido(st, cid, "chassis", prox):
+        partes = [p for p in _sortear_partes(b, rng) if not carro_mantido(st, cid, p, prox)] \
+            if rng.random() < b["prob_grande_mudanca"] else []
+        if partes:
             novo = round(clamp(carro + rng.uniform(*b["aumento_importancia_carro"]),
                                b["importancia_carro_min"], b["importancia_carro_max"]), 2)
-            if "chassis" in partes_desenvolvidas(st, cid):
-                perda = round(rng.uniform(*b["perda_grande_mudanca"]), 2)
-                texto = (f"grande mudança nas regras técnicas: os chassis perdem mais {perda * 100:.0f}% na passagem "
-                         f"para {prox} (a manutenção do carro rende menos) e o carro passa a pesar mais "
-                         f"(importância do carro {carro:.2f} → {novo:.2f})")
-            else:
-                perda = 0.0                       # chassis de fornecedor: todos lançam modelo novo
-                texto = (f"grande mudança nas regras técnicas: os fornecedores lançam chassis novos para {prox} e o "
-                         f"carro passa a pesar mais (importância do carro {carro:.2f} → {novo:.2f})")
-            mudancas.append({"tipo": "grande", "perda": perda, "importancia_carro": novo})
+            desenvolvidas = partes_desenvolvidas(st, cid)
+            m = {"tipo": "grande", "partes": partes, "perda": 0.0, "perda_motor": 0.0, "importancia_carro": novo}
+            efeitos = []
+            for p in partes:
+                if p in desenvolvidas:            # quem desenvolve: o carro mantido perde mais
+                    perda = round(rng.uniform(*b["perda_grande_mudanca"]), 2)
+                    m["perda" if p == "chassis" else "perda_motor"] = perda
+                    efeitos.append(f"os chassis perdem mais {perda * 100:.0f}% na passagem para {prox}" if p == "chassis"
+                                   else f"os motores perdem mais {perda * 100:.0f}% na passagem para {prox}")
+                else:                             # de fornecedor: todos lançam modelo novo
+                    efeitos.append(f"os fornecedores lançam chassis novos para {prox}" if p == "chassis"
+                                   else f"os fabricantes lançam motores novos para {prox}")
+            alvo = {("chassis",): "chassis", ("motor",): "motores"}.get(tuple(partes), "chassis e motores")
+            texto = (f"grande mudança nas regras técnicas ({alvo}), o carro passa a pesar mais (importância do carro "
+                     f"{carro:.2f} → {novo:.2f})")
+            mudancas.append(m)
         elif rng.random() < b["prob_ajuste_importancia"]:
             d = b["ajuste_importancia"] * rng.choice([-1, 1])
             novo = round(clamp(carro + d, b["importancia_carro_min"], b["importancia_carro_max"]), 2)
@@ -127,6 +157,8 @@ def semanal(st, rng):
         else:
             texto = None
         textos = [texto] if texto else []
+        if partes:
+            textos += efeitos                         # uma notícia por parte coberta
         livres = [p for p in partes_desenvolvidas(st, cid) if limite(st, cid, p, prox) is None]
         if livres and rng.random() < b["prob_limite_desenvolvimento"]:
             parte = rng.choice(livres)
