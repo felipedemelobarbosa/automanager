@@ -61,6 +61,7 @@ Legenda: ✅ feito conforme definido · 🟡 feito com **suposição minha** (co
 | Propostas para a próxima temporada começam na semana | 🟡 20 (`semana_inicio_propostas`) |
 | Aviso nas notícias quando a SUA equipe tem vaga sem piloto | ✅ (aponta para Mercado > Pilotos) |
 | Finanças de corrida: salários, contratos de chassis/motor, patrocínio, TV | ✅ |
+| Preços por carro: chassis/motor pagos × carros que largaram (ou por equipe, `cobranca_partes`); patrocínio da equipe pago × carros ou um patrocinador por carro (`patrocinio_por`); previsão de prêmios por carro; conversão de arquivos e saves antigos | ✅ |
 | Patrocínio "por temporada" | 🟡 pago dividido pelas corridas |
 | Fator da TV por posição no campeonato | ✅ posição atual; antes da 1ª corrida, a final do ano anterior |
 | Inflação anual (média ± variação) sobre custos e receitas | ✅ |

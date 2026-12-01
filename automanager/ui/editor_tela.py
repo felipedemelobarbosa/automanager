@@ -77,7 +77,7 @@ class Esquemas:
                 dict(F(g + ("id",), "Chassis" if parte == "chassis" else "Motor", "ref", "", opcoes, grupo=g),
                      obrig=True),
                 F(g + ("origem",), "Origem", "escolha", "", origens, grupo=g),
-                dict(F(g + ("contrato", "valor_por_corrida"), "Valor por corrida (USD)", "real", "", grupo=g), min=0),
+                dict(F(g + ("contrato", "valor_por_corrida"), "Valor por carro por corrida (USD)", "real", "", grupo=g), min=0),
                 dict(F(g + ("contrato", "inicio_ano"), "Começa em (ano)", "int", "Temporada em que o contrato começa: "
                        "depois do ano do arquivo.", grupo=g), min=1900, max=2200, obrig=True),
                 F(g + ("contrato",), "Duração", "duracao", "Em temporadas ou em quantidade de corridas.", grupo=g)]
@@ -130,8 +130,9 @@ class Esquemas:
                  F("equipe", "Equipe dona", "ref", "Equipe que desenvolve o chassis. Vazio = fornecedor que vende "
                                                      "para as equipes.", self.equipes)]
                 + [F(("atributos", a), NOMES_ATRIBUTOS[a], "atr") for a in ATRIBUTOS_CHASSIS]
-                + self.contrato((), [("valor_por_corrida", "Preço por corrida (USD)", "real",
-                                      "Preço cobrado das equipes clientes.", None, {"min": 0})],
+                + self.contrato((), [("valor_por_corrida", "Preço por carro por corrida (USD)", "real",
+                                      "Preço de UM carro cobrado das equipes clientes. A equipe paga × carros "
+                                      "(categoria > Regras > Cobrança).", None, {"min": 0})],
                                 "Termos oferecidos às equipes clientes."))
 
     def motores_campos(self):
@@ -151,7 +152,9 @@ class Esquemas:
                  F(("exclusividade", "exclusivo"), "Exclusivo", "bool", "Se marcado, só a equipe abaixo (e a "
                                                                         "fabricante) pode usar."),
                  F(("exclusividade", "equipe"), "Exclusivo da equipe", "escolha", "", self.nomes_equipes)]
-                + self.contrato((), [("valor_por_corrida", "Preço por corrida (USD)", "real", "", None, {"min": 0})],
+                + self.contrato((), [("valor_por_corrida", "Preço por carro por corrida (USD)", "real",
+                                      "Preço de UM carro. A equipe paga × carros (categoria > Regras > Cobrança).",
+                                      None, {"min": 0})],
                                 "Termos oferecidos às equipes clientes."))
 
     def equipes_campos(self):
@@ -173,12 +176,12 @@ class Esquemas:
                  F(("chassis", "id"), "Chassis", "ref", "", self.chassis),
                  F(("chassis", "origem"), "Origem do chassis", "escolha", "",
                    [("proprio", "próprio"), ("terceiros", "de fornecedor"), ("equipe", "de outra equipe")])]
-                + self.contrato(("chassis",), [("valor_por_corrida", "Chassis: valor por corrida", "real", "", None,
+                + self.contrato(("chassis",), [("valor_por_corrida", "Chassis: valor por carro por corrida", "real", "", None,
                                                 {"min": 0})], "Só para chassis de terceiros.")
                 + [F(("motor", "id"), "Motor", "ref", "", self.motores),
                    F(("motor", "origem"), "Origem do motor", "escolha", "",
                      [("proprio", "próprio"), ("equipe", "de outra equipe"), ("fabricante", "de fabricante")])]
-                + self.contrato(("motor",), [("valor_por_corrida", "Motor: valor por corrida", "real", "", None,
+                + self.contrato(("motor",), [("valor_por_corrida", "Motor: valor por carro por corrida", "real", "", None,
                                               {"min": 0})], "Só para motor de outra equipe ou de fabricante.")
                 + self.parte_futura("chassis", "Chassis futuro", self.chassis,
                                     [("terceiros", "de fornecedor"), ("equipe", "de outra equipe")])
@@ -192,8 +195,8 @@ class Esquemas:
         g = ("contrato",)
         return [self._campo("id", "ID", "texto", validador=self._id_unico("patrocinadores")),
                 F("nome", "Nome", "texto", obrigatorio=True), F("ativo", "Ativo", "bool"), F("pais", "País", "pais"),
-                F("ramo", "Ramo"), F("valor_base", "Valor base (USD/temporada)", "real",
-                                     "Referência para as propostas que a empresa faz.", minimo=0),
+                F("ramo", "Ramo"), F("valor_base", "Valor base por carro (USD/temporada)", "real",
+                                     "Referência para as propostas que a empresa faz, para UM carro.", minimo=0),
                 F(("preferencia", "tipo"), "Preferência", "escolha", "",
                   [("nacionalidade_piloto", "piloto da nacionalidade"), ("nacionalidade_equipe", "equipe da nacionalidade"),
                    ("posicao_campeonato", "posição no campeonato")]),
@@ -202,7 +205,11 @@ class Esquemas:
                        "tipo de preferência."), depende=("preferencia", "tipo")),
                 F(g, "Contrato", "grupo", "Sem contrato = procurando equipe."),
                 F(g + ("equipe",), "Equipe", "ref", "", self.equipes, grupo=g),
-                F(g + ("valor",), "Valor (USD)", "real", "", grupo=g, minimo=0),
+                F(g + ("valor",), "Valor por carro (USD)", "real", "Patrocínio da equipe: pago × carros que "
+                  "largam. Patrocínio por carro: o valor do carro abaixo.", grupo=g, minimo=0),
+                F(g + ("carro",), "Carro", "int", "Só com patrocínio por carro (categoria > Regras): 1, 2... "
+                  "(ordem dos contratos dos titulares, o mais antigo é o 1). Vazio = o carro com menos patrocinadores.",
+                  grupo=g, minimo=1),
                 F(g + ("pagamento",), "Pagamento", "escolha", "", [("por_temporada", "por temporada"),
                                                                    ("por_corrida", "por corrida")], grupo=g),
                 F(g + ("duracao",), "Duração", "int", "", grupo=g, minimo=1),
@@ -543,7 +550,7 @@ class AbaEntidades(tk.Frame):
             frases.append(f"{x.get('nome')}: da equipe {self._nome_equipe(dono)}." if dono
                           else f"{x.get('nome')}: de fornecedor independente.")
             if ct:
-                frases.append(f"Vendido a {dinheiro(ct.get('valor_por_corrida') or 0)} por corrida, "
+                frases.append(f"Vendido a {dinheiro(ct.get('valor_por_corrida') or 0)} por carro por corrida, "
                               f"contratos de {dur(ct)}.")
             exc = x.get("exclusividade") or {}
             if exc.get("exclusivo"):
@@ -564,13 +571,19 @@ class AbaEntidades(tk.Frame):
                                 fut.get("id"))
                     ct = fut.get("contrato") or {}
                     frases.append(f"A partir de {ct.get('inicio_ano')}: {parte} {nome}, "
-                                  f"{dinheiro(ct.get('valor_por_corrida') or 0)} por corrida, por {dur(ct)}.")
+                                  f"{dinheiro(ct.get('valor_por_corrida') or 0)} por carro por corrida, por {dur(ct)}.")
         elif c == "patrocinadores":
             ct = x.get("contrato")
             if ct:
                 pag = "por temporada" if ct.get("pagamento") == "por_temporada" else "por corrida"
-                frases.append(f"{x.get('nome')} ({x.get('ramo') or '-'}): patrocina a {self._nome_equipe(ct.get('equipe'))} "
-                              f"com {dinheiro(ct.get('valor') or 0)} {pag}, por {ct.get('duracao')} {ct.get('unidade')}.")
+                if ct.get("carro"):
+                    frases.append(f"{x.get('nome')} ({x.get('ramo') or '-'}): patrocina o carro {ct['carro']} da "
+                                  f"{self._nome_equipe(ct.get('equipe'))} com {dinheiro(ct.get('valor') or 0)} {pag}, "
+                                  f"por {ct.get('duracao')} {ct.get('unidade')}.")
+                else:
+                    frases.append(f"{x.get('nome')} ({x.get('ramo') or '-'}): patrocina a "
+                                  f"{self._nome_equipe(ct.get('equipe'))} com {dinheiro(ct.get('valor') or 0)} {pag} "
+                                  f"por carro, por {ct.get('duracao')} {ct.get('unidade')}.")
             else:
                 frases.append(f"{x.get('nome')} ({x.get('ramo') or '-'}): procurando equipe.")
         else:
@@ -772,6 +785,17 @@ class AbaCategoria(ttk.Notebook):
               "Ex.: 1, 6.") ,
             F(("regras", "batida_grave", "lesao_perda_atributos"), "Lesão: perda por atributo (mín., máx.)", "lista_num",
               "Pontos perdidos em físico, concentração e condução. Ex.: 1, 6."),
+            F(("regras", "cobranca_partes"), "Cobrança de chassis e motor", "escolha",
+              "Os preços são por carro. Por carro (padrão): a equipe paga preço × carros que largam (mínimo 1). Por "
+              "equipe: preço × máximo de carros por equipe, larguem quantos largarem.",
+              [("por_carro", "por carro"), ("por_equipe", "por equipe")]),
+            F(("regras", "patrocinio_por"), "Patrocínio", "escolha",
+              "Da equipe (padrão): o valor é por carro e paga × carros que largam (mínimo 1). Por carro: cada "
+              "patrocinador é de um carro, vale pelo carro e pelo piloto dele e só paga quando esse carro larga.",
+              [("equipe", "da equipe"), ("carro", "por carro")]),
+            F(("regras", "patrocinadores_por_carro"), "Patrocinadores por carro", "int",
+              "Só com patrocínio por carro. Todo carro ganha um antes de algum ganhar o segundo. Padrão 3.",
+              minimo=1),
             F(("regras", "negociacao_partes", "ativa"), "Negociação de chassis e motor", "bool",
               "Desligado (padrão): preço de tabela. Ligado: o fornecedor pede um valor escondido (tabela ± variação) "
               "e responde às ofertas na semana seguinte."),
@@ -1407,7 +1431,7 @@ class JanelaEditor(tk.Toplevel):
             return
         cid, nome, ano, modelo = r
         base = db.carregar_arquivo(modelo, validar=False) if modelo else None
-        cat = copy.deepcopy(base["categoria"]) if base else {"regras": {}}
+        cat = copy.deepcopy(base["categoria"]) if base else {"regras": {"precos_por_carro": True}}
         cat.update({"id": cid, "nome": nome, "ano": ano})
         self.carregar_dados({"versao_formato": 1, "categoria": cat, "pilotos": [], "chassis": [], "motores": [],
                              "equipes": [], "patrocinadores": [], "calendario": []}, None)
@@ -1418,10 +1442,16 @@ class JanelaEditor(tk.Toplevel):
         caminho = filedialog.askopenfilename(parent=self, initialdir=PASTA_DATABASE, title="Abrir database",
                                              filetypes=[("Database JSON", "*.json")])
         if caminho:
+            avisos = []
             try:
-                self.carregar_dados(db.carregar_arquivo(caminho, validar=False), caminho)
+                self.carregar_dados(db.carregar_arquivo(caminho, validar=False, avisos=avisos), caminho)
             except db.ErroDatabase as e:
                 messagebox.showerror("Abrir", str(e), parent=self)
+                return
+            if avisos:                                 # arquivo antigo convertido para preços por carro
+                self.modificado(True)
+                messagebox.showinfo("Abrir", "\n".join(avisos) + "\nSalve o arquivo para gravar a conversão.",
+                                    parent=self)
 
     def _caminho_padrao(self, ano=None):
         c = self.dados["categoria"]

@@ -81,9 +81,19 @@ def pagar_premios(st, cid, reg):
             lancar(eq, "receitas", "premios", valor)
 
 
+def premio_por_carro(st, cid):
+    """Prêmio médio de um carro numa corrida: o total que a categoria paga por corrida ÷ carros previstos de todas
+    as equipes ativas."""
+    from . import carros
+    c = st["categorias"][cid]
+    total_carros = sum(carros.carros_previstos(st, cid, e) for e in c["equipes"].values() if e.get("ativa")) or 1
+    return premio_total_por_corrida(c["categoria"]) / total_carros
+
+
 def receita_prevista(st, cid, eq):
     """Receita esperada na temporada: TV (pela classificação final do ano anterior) + prêmios de corrida (a média
-    por equipe) + venda de chassis/motor a clientes + patrocínios."""
+    por carro × carros previstos da equipe) + venda de chassis/motor a clientes + patrocínios."""
+    from . import carros
     c = st["categorias"][cid]
     regras = c["categoria"]["regras"]
     n = corridas(st, cid)
@@ -91,32 +101,42 @@ def receita_prevista(st, cid, eq):
     tv = regras.get("renda_tv") or {}
     if tv_ativa(st, c["categoria"]):
         total += tv.get("valor_medio_por_equipe", 0) * fator_tv(st, cid, eq["id"])
-    ativas = sum(1 for e in c["equipes"].values() if e.get("ativa")) or 1
-    total += premio_total_por_corrida(c["categoria"]) * n / ativas
+    meus = carros.carros_previstos(st, cid, eq)
+    total += premio_por_carro(st, cid) * meus * n
     from .state import dono_da_parte
-    for outra in c["equipes"].values():                   # venda de chassis/motor a clientes
+    for outra in c["equipes"].values():                   # venda de chassis/motor a clientes (por carro deles)
         if outra.get("ativa") and outra["id"] != eq["id"]:
             for parte in ("chassis", "motor"):
                 d = dono_da_parte(st, cid, outra, parte)
                 if d and d["id"] == eq["id"]:
-                    total += ((outra.get(parte) or {}).get("contrato") or {}).get("valor_por_corrida", 0) * n
+                    total += ((outra.get(parte) or {}).get("contrato") or {}).get("valor_por_corrida", 0) * n \
+                        * carros.carros_cobrados(st, cid, outra)
+    por_carro = carros.patrocinio_por_carro(c["categoria"])
     for pat in c["patrocinadores"].values():
         ct = pat.get("contrato")
         if pat.get("ativo") and ct and ct.get("equipe") == eq["id"]:
-            if ct.get("pagamento") == "por_corrida":
-                total += ct["valor"] * (min(n, ct["duracao"]) if ct.get("unidade") == "corridas" else n)
+            if por_carro:
+                if (ct.get("carro") or 1) > meus:
+                    continue                              # modo B: carro que a equipe não deve alinhar
+                mult = 1
             else:
-                total += ct["valor"]
+                mult = meus                               # modo A: valor por carro × carros
+            if ct.get("pagamento") == "por_corrida":
+                total += ct["valor"] * (min(n, ct["duracao"]) if ct.get("unidade") == "corridas" else n) * mult
+            else:
+                total += ct["valor"] * mult
     return total
 
 
 def despesas_fixas_previstas(st, cid, eq):
+    from . import carros
     n = corridas(st, cid)
     total = sum(p["contrato"].get("valor_por_corrida", 0) for p in pilotos_da_equipe(st, cid, eq["id"])) * n
+    cobrados = carros.carros_cobrados(st, cid, eq)
     for parte in ("chassis", "motor"):
         info = eq.get(parte) or {}
         if info.get("origem") not in (None, "proprio") and info.get("contrato"):
-            total += info["contrato"].get("valor_por_corrida", 0) * n
+            total += info["contrato"].get("valor_por_corrida", 0) * n * cobrados
     total += sum(e["parcela"] for e in eq.get("emprestimos", [])) * n
     from . import estrutura
     if estrutura.ativa(st, cid) and (eq.get("estrutura") or {}).get("manutencao", True):

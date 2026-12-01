@@ -24,6 +24,12 @@ Technical reference of the file format: [`DATABASE.md`](DATABASE.md).
   the track's base lap time.
 - **Optional fields**: empty fields use the game's default (given in this guide). Fields starting with
   `_comentario` are notes and are ignored. Unknown fields are preserved.
+- **Prices are per car**: chassis and engine prices (`contrato.valor_por_corrida` of chassis, engines and teams'
+  bought parts) and sponsor amounts (`valor_base`, `contrato.valor`) are for **one car**. Files are marked with
+  `regras.precos_por_carro: true`. An older file without the mark held whole-team prices: when the game or the
+  editor opens it, those values are divided by the maximum cars per team (`regras.pilotos_principais_por_equipe`)
+  and the mark is added (the editor says so; save to keep it). Older saves and leagues are converted the same way.
+  How teams are charged and paid: `regras.cobranca_partes` and `regras.patrocinio_por` (section 4, Money).
 - **Several series at once**: series of the same year form one "world" with a shared driver pool. `tier`
   (1 = top) defines the ladder; drivers move between series through the market.
 - **Packaged version** (.exe/.dmg/.deb): the editable database lives in the user's folder
@@ -115,7 +121,10 @@ a tree (double-click a value to edit). Settings that have no form field are edit
 | Race prizes | `regras.premios_corrida.ativa` | Paid to the team after each race (a cancelled race pays nothing). |
 | Prize: win (USD) | `regras.premios_corrida.vitoria` | 1st place. |
 | Prize: podium, per car (USD) | `regras.premios_corrida.podio` | 1st to 3rd (the winner also gets the win prize). |
-| Prize: per point scored (USD) | `regras.premios_corrida.por_ponto` | Points of the race result. Example: Fórmula Alfa 300k / 150k / 13.5k per point (≈ 5% of all budgets per season). |
+| Prize: per point scored (USD) | `regras.premios_corrida.por_ponto` | Points of the race result. Example: Fórmula Alfa 300k / 150k / 13.5k per point (≈ 5% of all budgets per season). The AI's forecast of prize money is per car: the prizes a race pays in total ÷ all teams' expected cars, × the team's expected cars. |
+| Chassis and engine charge | `regras.cobranca_partes` | Prices are per car. `por_carro` (default): each race the team pays price × cars that started (retirements count, "did not start" does not; at least 1). `por_equipe`: price × maximum cars per team, however many started. The selling team (or supplier) receives the same. Fines and the AI's forecasts use the cars the team is expected to run (its main drivers, up to the maximum). |
+| Sponsorship | `regras.patrocinio_por` | `equipe` (default): a sponsor deal belongs to the team; its amount is per car and is paid × cars that started each race (at least 1). Offers show the per-car amount and the total for the team's cars. `carro`: each sponsor belongs to one car (contract `carro`); the amount comes from the car rating and **that car's driver** (a driver-nationality preference also looks at that driver), and it is paid only in the races that car starts. Car numbers: the main drivers in contract order (oldest contract = car 1, the same order that decides who races when there are more main drivers than cars); the sponsor stays with the car number if the driver leaves. |
+| Sponsors per car | `regras.patrocinadores_por_carro` | Only with sponsorship per car. Maximum sponsors per car; every car gets one before any car gets a second. Default 3. |
 | Chassis and engine negotiation | `regras.negociacao_partes.ativa` | Off (default): list price. On: the supplier asks a hidden price (list ± variation) and answers offers the following week. |
 | Negotiation: asking price variation | `regras.negociacao_partes.variacao` | Share of the list price. Default 0.15 (±15%). |
 
@@ -371,7 +380,7 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 | ID, Name, Nationality, Wikipedia article, Logo | `id`, `nome`, `nacionalidade`, `wikipedia`, `logotipo` | |
 | Owner team | `equipe` | Team that develops it. Empty = supplier that sells to teams. |
 | Attributes | `atributos.*` | Aerodynamics, Grip, Gearbox, Brakes, Electrical system, Handling, Reliability, Qualifying, Rain, Tyres. |
-| Contract | `contrato` | Terms offered to customers: value per race and seasons. A team's chassis without a price, when other teams may buy it, costs 15% of the average budget per season at level 75 (scaled by level). |
+| Contract | `contrato` | Terms offered to customers: price **per car** per race and seasons. A team's chassis without a price, when other teams may buy it, costs 15% of the average budget per season at level 75 (scaled by level) for a team with the maximum cars, i.e. that ÷ maximum cars per car. |
 
 ### Engines (`motores`)
 
@@ -381,7 +390,7 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 | Power | `potencia` | 0–100. |
 | Manufacturer / Manufacturer team | `fabricante.tipo` (`equipe`/`fabricante`), `fabricante.equipe` | A team of the series or an independent manufacturer. |
 | Exclusive / Exclusive to team | `exclusividade.exclusivo`, `exclusividade.equipe` | Only that team (and the manufacturer) may use it. |
-| Contract | `contrato` | Terms offered to customers. |
+| Contract | `contrato` | Terms offered to customers: price **per car** per race and seasons. |
 
 ### Teams (`equipes`)
 
@@ -394,9 +403,9 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 | Wikipedia article, Logo | `wikipedia`, `logotipo` | |
 | Starting cash (USD) | `caixa` | Empty = from the average budget and resources. |
 | Year of entry | `ano_surgimento` | For inactive teams. Empty = random. |
-| Chassis / Chassis source | `chassis.id`, `chassis.origem` | `proprio` (own), `terceiros` (supplier), `equipe` (another team). Contract (value per race) for bought chassis. |
+| Chassis / Chassis source | `chassis.id`, `chassis.origem` | `proprio` (own), `terceiros` (supplier), `equipe` (another team). Contract (value per car per race) for bought chassis. |
 | Engine / Engine source | `motor.id`, `motor.origem` | `proprio`, `equipe`, `fabricante`. |
-| Future chassis / Future engine | `chassis_futuro`, `motor_futuro` | Optional: the team has already bought a chassis or engine for a later season (one per part). Chassis or Engine (`id`), Source (`origem`: chassis `terceiros` or `equipe`; engine `equipe` or `fabricante` – a future part is always bought), Price per race, **Starts in (year)** (`contrato.inicio_ano`) and Duration. The year must be after the file's year; if the current part is bought, its contract must end before. It replaces the current part in that year. One that starts next season also ends the team's own design project for that part. |
+| Future chassis / Future engine | `chassis_futuro`, `motor_futuro` | Optional: the team has already bought a chassis or engine for a later season (one per part). Chassis or Engine (`id`), Source (`origem`: chassis `terceiros` or `equipe`; engine `equipe` or `fabricante` – a future part is always bought), Price per car per race, **Starts in (year)** (`contrato.inicio_ano`) and Duration. The year must be after the file's year; if the current part is bought, its contract must end before. It replaces the current part in that year. One that starts next season also ends the team's own design project for that part. |
 | Chance of closing / appearing per year | `prob_fechamento`, `prob_surgimento` | 0–1 (e.g. 0.02 = 2%). |
 
 ### Sponsors (`patrocinadores`)
@@ -405,9 +414,10 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 |---|---|---|
 | ID, Name, Country, Sector | `id`, `nome`, `pais`, `ramo` | |
 | Active | `ativo` | Inactive sponsors may appear later. |
-| Base value (USD/season) | `valor_base` | Reference for the offers the company makes. |
+| Base value per car (USD/season) | `valor_base` | Reference for the offers the company makes, for **one car**: offer = base × (0.5 + team index/100); with sponsorship per car, the index of that car (car rating and its driver). |
 | Preference / Preference value | `preferencia.tipo`, `preferencia.valor` | Driver nationality, team nationality or championship position. The value is a list that follows the type: countries (the same list as nationality) or positions 1–20. |
-| Contract | `contrato` | No contract = looking for a team. Team, Amount (USD), Payment (per season/per race), Duration and unit (seasons/races). **Contracts in the file are the sponsorships teams start the game with.** |
+| Contract | `contrato` | No contract = looking for a team. Team, Amount per car (USD), Payment (per season/per race), Duration and unit (seasons/races). **Contracts in the file are the sponsorships teams start the game with.** |
+| Car | `contrato.carro` | Only with sponsorship per car (`regras.patrocinio_por` = `carro`): 1, 2... up to the maximum cars per team. Empty = the game gives it to the team's car with fewest sponsors. Check: at most `patrocinadores_por_carro` per car. With a race-count contract, only races the car started count. |
 | Chance of leaving / appearing per year | `prob_fechamento`, `prob_surgimento` | |
 
 ### Calendar (`calendario`)
@@ -507,3 +517,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-11-29 | Facilities (`recursos`) evolve in new games: works, maintenance, wear (new `categoria.estrutura` settings); effects on car development centred on the series average; teams created during the game start at 35. |
 | 2026-12-01 | Regulation: a major change covers chassis, engine or both (`partes_grande_mudanca`); engines can also get forced new models. Supply contracts for a future season record the part's level; if it arrives more than 3 points lower, the team can cancel without penalty until week 4. |
 | 2026-12-01 | Editor: Countries and flags – add defunct countries from Wikipedia (with flags), create countries with flags from files, import flags from a folder; new file `database/paises.json`; flag size documented. |
+| 2026-12-01 | Prices per car: chassis/engine prices and sponsor amounts are for one car (`regras.precos_por_carro`; older files and saves are divided by the maximum cars per team when opened; sample database converted). New `regras.cobranca_partes` (per car × cars that started, or per team), `regras.patrocinio_por` (team, or one sponsor per car with `contrato.carro`) and `regras.patrocinadores_por_carro` (3). The AI's prize forecast is per car. |

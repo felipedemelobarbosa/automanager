@@ -69,12 +69,20 @@ def resumo_arquivo(caminho):
 
 
 # ---------------------------------------------------------------- leitura
-def carregar_arquivo(caminho, validar=True):
+def carregar_arquivo(caminho, validar=True, avisos=None):
+    """Lê um arquivo da database. Arquivo antigo (preços da equipe inteira) é convertido para preços por carro;
+    `avisos` (lista) recebe a mensagem quando isso acontece."""
     try:
         with open(caminho, encoding="utf-8") as f:
             dados = json.load(f)
     except (OSError, json.JSONDecodeError) as e:
         raise ErroDatabase(f"Não foi possível ler {os.path.basename(caminho)}: {e}") from e
+    if isinstance(dados, dict):
+        from . import carros
+        m = carros.converter_dados(dados)
+        if m > 1 and avisos is not None:
+            avisos.append(f"Arquivo antigo: os preços de chassis, motores e patrocínios eram da equipe inteira e "
+                          f"foram divididos por {m} (máximo de carros por equipe) para ficarem por carro.")
     if validar:
         erros = validar_dados(dados)
         if erros:
@@ -215,6 +223,40 @@ def validar_dados(d):
         c = p.get("contrato")
         if c and c.get("equipe") not in ids_eq:
             erros.append(f"patrocinador {p['id']}: equipe '{c.get('equipe')}' não existe")
+    erros.extend(validar_por_carro(d))
+    return erros
+
+
+def validar_por_carro(d):
+    """regras.cobranca_partes, regras.patrocinio_por, regras.patrocinadores_por_carro e o carro dos contratos de
+    patrocínio (1 até o máximo de carros; no patrocínio por carro, no máximo N patrocinadores por carro)."""
+    from . import carros
+    erros = []
+    cat = d["categoria"]
+    regras = cat.get("regras") or {}
+    if regras.get("cobranca_partes", "por_carro") not in ("por_carro", "por_equipe"):
+        erros.append("categoria.regras: 'cobranca_partes' deve ser 'por_carro' ou 'por_equipe'")
+    if regras.get("patrocinio_por", "equipe") not in ("equipe", "carro"):
+        erros.append("categoria.regras: 'patrocinio_por' deve ser 'equipe' ou 'carro'")
+    lim = regras.get("patrocinadores_por_carro")
+    if lim is not None and (not isinstance(lim, int) or isinstance(lim, bool) or lim < 1):
+        erros.append("categoria.regras: 'patrocinadores_por_carro' deve ser um inteiro ≥ 1")
+    maximo, limite = carros.maximo(cat), carros.limite_por_carro(cat)
+    por_carro = carros.patrocinio_por_carro(cat)
+    qtd = {}
+    for p in d["patrocinadores"]:
+        c = p.get("contrato")
+        if not c or c.get("carro") is None:
+            continue
+        k = c["carro"]
+        if not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= maximo:
+            erros.append(f"patrocinador {p['id']}: 'carro' deve ser de 1 a {maximo} (máximo de carros por equipe)")
+            continue
+        qtd[(c.get("equipe"), k)] = qtd.get((c.get("equipe"), k), 0) + 1
+    if por_carro:
+        for (eid, k), n in sorted(qtd.items(), key=lambda x: (str(x[0][0]), x[0][1])):
+            if n > limite:
+                erros.append(f"equipe {eid}: o carro {k} tem {n} patrocinadores (máximo {limite} por carro)")
     return erros
 
 

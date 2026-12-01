@@ -580,10 +580,12 @@ def ajustar_calibracao(st):
 
 # ---------------------------------------------------------------- motores de fabricantes
 def _receita_fornecimento(st, cid, m):
-    from . import economia
-    clientes = sum(1 for eq in st["categorias"][cid]["equipes"].values()
-                   if eq.get("ativa") and (eq.get("motor") or {}).get("id") == m["id"])
-    return ((m.get("contrato") or {}).get("valor_por_corrida") or 0) * economia.corridas(st, cid) * max(1, clientes)
+    from . import economia, carros
+    c = st["categorias"][cid]
+    carros_clientes = sum(carros.carros_cobrados(st, cid, eq) for eq in c["equipes"].values()
+                          if eq.get("ativa") and (eq.get("motor") or {}).get("id") == m["id"])
+    return ((m.get("contrato") or {}).get("valor_por_corrida") or 0) * economia.corridas(st, cid) \
+        * max(carros.maximo(c["categoria"]), carros_clientes)          # preço por carro × carros dos clientes
 
 
 def _verba_para_nivel(cfg_motor, nivel):

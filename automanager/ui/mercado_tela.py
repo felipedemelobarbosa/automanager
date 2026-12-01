@@ -14,8 +14,9 @@ def _ctx(st):
     return cid, c, c["equipes"][eid]
 
 
-def _ligar_total(v, label, st, cid, valor_por_corrida):
-    """Mostra o valor total do contrato (valor/corrida × corridas cobertas) e atualiza quando os campos mudam."""
+def _ligar_total(v, label, st, cid, valor_por_corrida, carros=None):
+    """Mostra o valor total do contrato (valor/corrida × corridas cobertas) e atualiza quando os campos mudam.
+    `carros` (função): chassis/motor, o valor é por carro e o total vale para esses carros."""
     def atualizar(*_):
         try:
             valor = valor_por_corrida()
@@ -25,6 +26,11 @@ def _ligar_total(v, label, st, cid, valor_por_corrida):
             return
         if valor is None:
             label.configure(text="Total do contrato: -")
+            return
+        if carros:
+            k = carros()
+            label.configure(text=f"Total do contrato: {dinheiro(valor * n * k)}  ({n} corrida(s) × {k} carro(s) × "
+                                 f"{dinheiro(valor)})")
             return
         label.configure(text=f"Total do contrato: {dinheiro(valor * n)}  ({n} corrida(s) × {dinheiro(valor)})")
     for k in ("duracao", "unidade", "inicio", "ano"):
@@ -258,7 +264,7 @@ class JanelaPartes(w.Dialogo):
         self.lbl_atual = tk.Label(topo, text="", anchor="w", justify="left", fg=w.AZUL)
         self.lbl_atual.pack(side="left", fill="x", expand=True)
         cols = [("nome", nome), ("orig", "Fornecedor"), ("nota", "Nota" if parte == "chassis" else "Potência"),
-                ("valor", "Preço de tabela" if self.neg else "Valor/corrida"), ("disp", "Disponibilidade")]
+                ("valor", "Tabela por carro" if self.neg else "Por carro/corrida"), ("disp", "Disponibilidade")]
         fr, self.tv = w.tabela(self.corpo, cols, 10, {"nome": 160, "orig": 150, "nota": 70, "valor": 110, "disp": 180},
                                {"nota": "center", "valor": "e"}, estica={"nome", "disp"}, cores=70)
         fr.pack(fill="both", expand=True)
@@ -272,7 +278,7 @@ class JanelaPartes(w.Dialogo):
         self.v_oferta = tk.StringVar()
         if self.neg:
             # negociação: o preço de tabela é referência; o fornecedor responde na semana seguinte
-            tk.Label(g, text="Oferta por corrida (USD):").grid(row=3, column=0, sticky="w", pady=2)
+            tk.Label(g, text="Oferta por carro por corrida (USD):").grid(row=3, column=0, sticky="w", pady=2)
             ttk.Entry(g, textvariable=self.v_oferta, width=14).grid(row=3, column=1, sticky="w")
             tk.Label(g, text="O fornecedor responde na semana seguinte. O preço que ele quer de verdade pode ser maior "
                              "ou menor que o de tabela.", fg=w.AZUL, anchor="w", justify="left", wraplength=640
@@ -280,7 +286,7 @@ class JanelaPartes(w.Dialogo):
             self.v_oferta.trace_add("write", lambda *_: self._total())
         self.lbl_total = tk.Label(g, text="", fg=w.AZUL, font=w.FONTE_NEGRITO)
         self.lbl_total.grid(row=2, column=0, columnspan=4, sticky="w")
-        self._total = _ligar_total(self.v_ct, self.lbl_total, st, self.cid, self._valor)
+        self._total = _ligar_total(self.v_ct, self.lbl_total, st, self.cid, self._valor, self._carros)
         w.Botao(g, "Enviar proposta" if self.neg else "Fechar contrato", self.fechar).grid(row=0, column=2, rowspan=2,
                                                                                            padx=20)
         w.Botao(g, "Rescindir contrato atual...", self.rescindir).grid(row=0, column=3, rowspan=2)
@@ -306,8 +312,8 @@ class JanelaPartes(w.Dialogo):
         atual = tabela.get(info.get("id"), {}).get("nome", "nenhum") if info.get("id") else "nenhum"
         txt = f"Atual: {atual}"
         if info.get("contrato"):
-            txt += f" – {contratos.descricao(info['contrato'])} restante(s), " \
-                   f"{dinheiro(info['contrato']['valor_por_corrida'])}/corrida"
+            txt += f" – {contratos.descricao(info['contrato'])} restante(s), " + \
+                self._preco_texto(info['contrato']['valor_por_corrida'])
         fut = self.eq.get(f"{self.parte}_futuro")
         if fut:
             ano_f = mercado._ano_futuro_parte(self.st, fut)
@@ -322,8 +328,8 @@ class JanelaPartes(w.Dialogo):
                    f"multa até a semana {cl['ate_semana']}."
         pr = mercado.proposta_parte_pendente(self.st, self.cid, self.eq["id"], self.parte)
         if pr:
-            txt += f"\nProposta aguardando resposta: {tabela.get(pr['id'], {}).get('nome', pr['id'])} – " \
-                   f"{dinheiro(pr['valor_por_corrida'])}/corrida"
+            txt += f"\nProposta aguardando resposta: {tabela.get(pr['id'], {}).get('nome', pr['id'])} – " + \
+                self._preco_texto(pr['valor_por_corrida'])
         self.lbl_atual.configure(text=txt)
         self._logo()
 
@@ -335,6 +341,15 @@ class JanelaPartes(w.Dialogo):
         self.lbl_prev.configure(text=fornecedores.previsao(self.st, self.cid, self.parte, ent) + "\n" +
                                 "Comprou para a próxima temporada e a peça de fornecedor caiu mais de 3 pontos? "
                                 "Rescisão sem multa até a semana 4." if ent else "")
+
+    def _carros(self):
+        from .. import carros
+        return carros.carros_cobrados(self.st, self.cid, self.eq)
+
+    def _preco_texto(self, valor):
+        """'X por carro – Y por corrida com N carros' (cobrança por equipe: o máximo de carros)."""
+        k = self._carros()
+        return f"{dinheiro(valor)} por carro – {dinheiro(valor * k)} por corrida com {k} carro(s)"
 
     def _valor(self):
         sel = self.tv.selection()
@@ -429,22 +444,34 @@ class JanelaPartes(w.Dialogo):
 
 # ====================================================================== patrocinadores
 class JanelaPatrocinadores(w.Dialogo):
+    """Valores por carro. Modo A (patrocínio da equipe): Total = valor × carros previstos. Modo B (patrocínio por
+    carro): cada patrocinador é de um carro (coluna Carro), e o valor é o daquele carro."""
+
     def __init__(self, master, st):
-        super().__init__(master, "Mercado – Patrocinadores", 760, 460)
+        super().__init__(master, "Mercado – Patrocinadores", 820, 460)
+        from .. import carros
         self.st = st
         self.cid, self.c, self.eq = _ctx(st)
+        self.por_carro = carros.patrocinio_por_carro(self.c["categoria"])
         w.BarraTitulo(self.corpo, "Patrocinadores").pack(fill="x")
+        self.lbl_carros = tk.Label(self.corpo, text="", anchor="w", justify="left", fg=w.AZUL)
+        self.lbl_carros.pack(fill="x")
         g1 = w.Grupo(self.corpo, "Patrocinadores da sua equipe")
         g1.pack(fill="both", expand=True, pady=(4, 0))
-        cols = [("nome", "Empresa"), ("ramo", "Ramo"), ("valor", "Valor"), ("pag", "Pagamento"), ("rest", "Restante")]
-        fr, self.tv1 = w.tabela(g1, cols, 5, {"nome": 160, "ramo": 120, "valor": 110, "pag": 110, "rest": 100},
-                                {"valor": "e"}, estica={"nome"}, cores=True)
+        primeira = [("carro", "Carro")] if self.por_carro else []
+        cols = primeira + [("nome", "Empresa"), ("ramo", "Ramo"), ("valor", "Por carro"), ("total", "Total"),
+                           ("pag", "Pagamento"), ("rest", "Restante")]
+        larg = {"carro": 50, "nome": 150, "ramo": 110, "valor": 100, "total": 100, "pag": 100, "rest": 90}
+        fr, self.tv1 = w.tabela(g1, cols, 5, larg, {"valor": "e", "total": "e", "carro": "center"}, estica={"nome"},
+                                cores=True)
         fr.pack(fill="both", expand=True)
         g2 = w.Grupo(self.corpo, "Ofertas recebidas")
         g2.pack(fill="both", expand=True, pady=(6, 0))
-        cols2 = [("nome", "Empresa"), ("ramo", "Ramo"), ("valor", "Valor"), ("pag", "Pagamento"), ("dur", "Duração")]
-        fr2, self.tv2 = w.tabela(g2, cols2, 5, {"nome": 160, "ramo": 120, "valor": 110, "pag": 110, "dur": 100},
-                                 {"valor": "e"}, estica={"nome"}, cores=True)
+        cols2 = primeira + [("nome", "Empresa"), ("ramo", "Ramo"), ("valor", "Por carro"), ("total", "Total"),
+                            ("pag", "Pagamento"), ("dur", "Duração")]
+        larg["dur"] = 90
+        fr2, self.tv2 = w.tabela(g2, cols2, 5, larg, {"valor": "e", "total": "e", "carro": "center"},
+                                 estica={"nome"}, cores=True)
         fr2.pack(fill="both", expand=True)
         b = tk.Frame(g2)
         b.pack(fill="x", pady=4)
@@ -453,21 +480,43 @@ class JanelaPatrocinadores(w.Dialogo):
         w.Botao(self.rodape, "Fechar", self.destroy, largura=10).pack(side="right")
         self.carregar()
 
+    def _linha(self, pat, x, ultima):
+        """Valores de uma linha (contrato ou oferta)."""
+        from .. import carros
+        if self.por_carro:
+            k = x.get("carro") or 1
+            return (str(k), pat["nome"], pat["ramo"], dinheiro(x["valor"]), dinheiro(x["valor"]),
+                    x["pagamento"].replace("_", " "), ultima)
+        n = carros.carros_previstos(self.st, self.cid, self.eq)
+        return (pat["nome"], pat["ramo"], dinheiro(x["valor"]), dinheiro(x["valor"] * n),
+                x["pagamento"].replace("_", " "), ultima)
+
     def carregar(self):
+        from .. import carros
+        n = carros.carros_previstos(self.st, self.cid, self.eq)
+        if self.por_carro:
+            pil = carros.pilotos_dos_carros(self.st, self.cid, self.eq)
+            nomes = "; ".join(f"#{i} {p['nome']}" for i, p in enumerate(pil, 1)) or "-"
+            lim = carros.limite_por_carro(self.c["categoria"])
+            self.lbl_carros.configure(text=f"Patrocínio por carro (até {lim} por carro): {nomes}.\n"
+                                           f"Cada patrocinador paga só nas corridas em que o carro dele larga.")
+        else:
+            self.lbl_carros.configure(text=f"Valores por carro. Total = valor × {n} carro(s) da equipe; o pagamento "
+                                           f"segue os carros que largam em cada corrida.")
         self.tv1.delete(*self.tv1.get_children())
-        for pat in self.c["patrocinadores"].values():
-            ct = pat.get("contrato")
-            if ct and ct.get("equipe") == self.eq["id"]:
-                self.tv1.insert("", "end", image=w.ficha(pais=pat.get("pais"), com_cor=False), values=(pat["nome"], pat["ramo"], dinheiro(ct["valor"]),
-                                                   ct["pagamento"].replace("_", " "), f"{ct['duracao']} {ct['unidade']}"))
+        lista = [p for p in self.c["patrocinadores"].values()
+                 if p.get("contrato") and p["contrato"].get("equipe") == self.eq["id"]]
+        lista.sort(key=lambda p: p["contrato"].get("carro") or 0)
+        for pat in lista:
+            ct = pat["contrato"]
+            self.tv1.insert("", "end", image=w.ficha(pais=pat.get("pais"), com_cor=False),
+                            values=self._linha(pat, ct, f"{ct['duracao']} {ct['unidade']}"))
         self.tv2.delete(*self.tv2.get_children())
         self.ofertas = [o for o in self.st.get("ofertas_patrocinio", []) if o["categoria"] == self.cid]
         for i, o in enumerate(self.ofertas):
             pat = self.c["patrocinadores"][o["patrocinador"]]
             self.tv2.insert("", "end", iid=str(i), image=w.ficha(pais=pat.get("pais"), com_cor=False),
-                            values=(pat["nome"], pat["ramo"], dinheiro(o["valor"]),
-                                                           o["pagamento"].replace("_", " "),
-                                                           f"{o['duracao']} {o['unidade']}"))
+                            values=self._linha(pat, o, f"{o['duracao']} {o['unidade']}"))
 
     def responder(self, aceitar):
         sel = self.tv2.selection()

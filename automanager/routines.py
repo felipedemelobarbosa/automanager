@@ -9,7 +9,7 @@ Ordem da semana:
 """
 import random
 
-from . import estrutura, gerencia, saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
+from . import carros, estrutura, gerencia, saude, campeonato, carreira, contratos, desenvolvimento, economia, mercado, state, regulamento, \
     fornecedores, tempo_base
 from .state import financas_zeradas, lancar, noticia, pilotos_da_equipe
 
@@ -139,7 +139,7 @@ def _processar_eventos_da_semana(st, cid, rng):
         reg = next((r for r in contratos.resultados_da_temporada(st, cid) if r["evento"] == ev["id"]), None)
         for eq in c["equipes"].values():
             if eq.get("ativa"):
-                _financas_corrida(st, cid, eq)
+                _financas_corrida(st, cid, eq, reg)
         economia.pagar_premios(st, cid, reg)
         mercado.fim_de_corrida_pilotos(st, cid, ev["id"])
         saude.fim_de_corrida(st, cid, ev["id"])
@@ -158,27 +158,34 @@ def _lancar(eq, tipo, chave, valor):
     lancar(eq, tipo, chave, valor)
 
 
-def _financas_corrida(st, cid, eq):
+def _financas_corrida(st, cid, eq, reg=None):
+    """Salários, chassis/motor comprados (preço por carro × carros cobrados), patrocínios e TV de uma corrida.
+    `reg`: resultado da corrida (carros que largaram); sem ele, os carros previstos."""
     c = st["categorias"][cid]
     regras = c["categoria"]["regras"]
     n = corridas_na_temporada(c)
     for p in pilotos_da_equipe(st, cid, eq["id"]):
         _lancar(eq, "despesas", "salarios", p["contrato"].get("valor_por_corrida", 0))
+    cobrados = carros.carros_cobrados(st, cid, eq, reg)
     for parte in ("chassis", "motor"):
         info = eq.get(parte) or {}
         if info.get("origem") not in (None, "proprio") and info.get("contrato"):
-            valor = info["contrato"].get("valor_por_corrida", 0)
+            valor = info["contrato"].get("valor_por_corrida", 0) * cobrados
             _lancar(eq, "despesas", parte, valor)
             dono = state.dono_da_parte(st, cid, eq, parte)
             if dono:                                       # a equipe que faz a peça recebe do cliente
                 _lancar(dono, "receitas", "fornecimento", valor)
     if regras.get("patrocinios"):
+        na_corrida = carros.carros_na_corrida(st, cid, eq, reg)
+        por_carro = carros.patrocinio_por_carro(c["categoria"])
         for pat in c["patrocinadores"].values():
             ct = pat.get("contrato")
             if not pat.get("ativo") or not ct or ct.get("equipe") != eq["id"]:
                 continue
+            if por_carro and (ct.get("carro") or 1) > na_corrida:
+                continue                                   # modo B: o carro deste patrocinador não largou
             valor = ct["valor"] if ct.get("pagamento") == "por_corrida" else ct["valor"] / n
-            _lancar(eq, "receitas", "patrocinio", valor)
+            _lancar(eq, "receitas", "patrocinio", valor * (1 if por_carro else na_corrida))
             if ct.get("unidade") == "corridas":
                 ct["duracao"] -= 1
                 if ct["duracao"] <= 0:

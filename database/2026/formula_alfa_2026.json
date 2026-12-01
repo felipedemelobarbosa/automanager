@@ -88,7 +88,8 @@
     "podio": 150000,
     "por_ponto": 13500,
     "_comentario": "Prêmios por corrida para a equipe: vitória (1º), pódio (1º a 3º, por carro) e por ponto marcado. Total da temporada ~5% dos orçamentos somados (referência: premiações de corrida da IndyCar)."
-   }
+   },
+   "precos_por_carro": true
   },
   "tier": 1,
   "novas_equipes": [
@@ -1856,7 +1857,7 @@
     "equipe": null
    },
    "contrato": {
-    "valor_por_corrida": 520000,
+    "valor_por_corrida": 260000,
     "temporadas": 2
    }
   },
@@ -1874,7 +1875,7 @@
     "equipe": "Andes Racing"
    },
    "contrato": {
-    "valor_por_corrida": 480000,
+    "valor_por_corrida": 240000,
     "temporadas": 2
    }
   },
@@ -1892,7 +1893,7 @@
     "equipe": null
    },
    "contrato": {
-    "valor_por_corrida": 420000,
+    "valor_por_corrida": 210000,
     "temporadas": 2
    }
   },
@@ -1909,7 +1910,7 @@
     "equipe": null
    },
    "contrato": {
-    "valor_por_corrida": 350000,
+    "valor_por_corrida": 175000,
     "temporadas": 1
    }
   },
@@ -1926,7 +1927,7 @@
     "equipe": null
    },
    "contrato": {
-    "valor_por_corrida": 300000,
+    "valor_por_corrida": 150000,
     "temporadas": 1
    }
   }
@@ -2009,7 +2010,7 @@
     "id": "mot_rhone",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 300000,
+     "valor_por_corrida": 150000,
      "temporadas": 2
     }
    },
@@ -2033,7 +2034,7 @@
     "id": "mot_vortex",
     "origem": "equipe",
     "contrato": {
-     "valor_por_corrida": 520000,
+     "valor_por_corrida": 260000,
      "temporadas": 1
     }
    },
@@ -2057,7 +2058,7 @@
     "id": "mot_kraft",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 350000,
+     "valor_por_corrida": 175000,
      "temporadas": 2
     }
    },
@@ -2081,7 +2082,7 @@
     "id": "mot_ventura",
     "origem": "equipe",
     "contrato": {
-     "valor_por_corrida": 480000,
+     "valor_por_corrida": 240000,
      "temporadas": 2
     }
    },
@@ -2105,7 +2106,7 @@
     "id": "mot_kraft",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 350000,
+     "valor_por_corrida": 175000,
      "temporadas": 1
     }
    },
@@ -2129,7 +2130,7 @@
     "id": "mot_hanazono",
     "origem": "equipe",
     "contrato": {
-     "valor_por_corrida": 420000,
+     "valor_por_corrida": 210000,
      "temporadas": 1
     }
    },
@@ -2153,7 +2154,7 @@
     "id": "mot_rhone",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 300000,
+     "valor_por_corrida": 150000,
      "temporadas": 1
     }
    },
@@ -2177,7 +2178,7 @@
     "id": "mot_kraft",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 350000,
+     "valor_por_corrida": 175000,
      "temporadas": 1
     }
    },
@@ -2201,7 +2202,7 @@
     "id": "mot_rhone",
     "origem": "fabricante",
     "contrato": {
-     "valor_por_corrida": 300000,
+     "valor_por_corrida": 150000,
      "temporadas": 2
     }
    },
@@ -2217,14 +2218,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Aviação",
-   "valor_base": 7265000,
+   "valor_base": 3632500,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Reino Unido"
    },
    "contrato": {
     "equipe": "vortex",
-    "valor": 519000,
+    "valor": 259500,
     "pagamento": "por_corrida",
     "duracao": 21,
     "unidade": "corridas"
@@ -2238,14 +2239,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Finanças",
-   "valor_base": 14605000,
+   "valor_base": 7302500,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Reino Unido"
    },
    "contrato": {
     "equipe": "vortex",
-    "valor": 14605000,
+    "valor": 7302500,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2259,14 +2260,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Relógios",
-   "valor_base": 16040000,
+   "valor_base": 8020000,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "vortex",
-    "valor": 16040000,
+    "valor": 8020000,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2280,14 +2281,14 @@
    "ativo": true,
    "pais": "Canadá",
    "ramo": "Tecnologia",
-   "valor_base": 17559000,
+   "valor_base": 8779500,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Canadá"
    },
    "contrato": {
     "equipe": "vortex",
-    "valor": 17559000,
+    "valor": 8779500,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2301,14 +2302,14 @@
    "ativo": true,
    "pais": "Itália",
    "ramo": "Automotivo",
-   "valor_base": 10571000,
+   "valor_base": 5285500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 8
    },
    "contrato": {
     "equipe": "ventura",
-    "valor": 10571000,
+    "valor": 5285500,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2322,14 +2323,14 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Alimentos",
-   "valor_base": 9759000,
+   "valor_base": 4879500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "ventura",
-    "valor": 9759000,
+    "valor": 4879500,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2343,14 +2344,14 @@
    "ativo": true,
    "pais": "Itália",
    "ramo": "Telecomunicações",
-   "valor_base": 7337000,
+   "valor_base": 3668500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 8
    },
    "contrato": {
     "equipe": "ventura",
-    "valor": 7337000,
+    "valor": 3668500,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2364,14 +2365,14 @@
    "ativo": true,
    "pais": "Itália",
    "ramo": "Automotivo",
-   "valor_base": 7684000,
+   "valor_base": 3842000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Itália"
    },
    "contrato": {
     "equipe": "ventura",
-    "valor": 7684000,
+    "valor": 3842000,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2385,14 +2386,14 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Logística",
-   "valor_base": 9107000,
+   "valor_base": 4553500,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Japão"
    },
    "contrato": {
     "equipe": "hanazono",
-    "valor": 9107000,
+    "valor": 4553500,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2406,14 +2407,14 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Aviação",
-   "valor_base": 8363000,
+   "valor_base": 4181500,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Japão"
    },
    "contrato": {
     "equipe": "hanazono",
-    "valor": 8363000,
+    "valor": 4181500,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2427,14 +2428,14 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Aviação",
-   "valor_base": 16147000,
+   "valor_base": 8073500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 8
    },
    "contrato": {
     "equipe": "hanazono",
-    "valor": 16147000,
+    "valor": 8073500,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2448,14 +2449,14 @@
    "ativo": true,
    "pais": "França",
    "ramo": "Tecnologia",
-   "valor_base": 8635000,
+   "valor_base": 4317500,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "França"
    },
    "contrato": {
     "equipe": "lumiere",
-    "valor": 8635000,
+    "valor": 4317500,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2469,14 +2470,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Seguros",
-   "valor_base": 12685000,
+   "valor_base": 6342500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 3
    },
    "contrato": {
     "equipe": "lumiere",
-    "valor": 906000,
+    "valor": 453000,
     "pagamento": "por_corrida",
     "duracao": 14,
     "unidade": "corridas"
@@ -2490,14 +2491,14 @@
    "ativo": true,
    "pais": "França",
    "ramo": "Automotivo",
-   "valor_base": 6489000,
+   "valor_base": 3244500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "lumiere",
-    "valor": 6489000,
+    "valor": 3244500,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2511,14 +2512,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Relógios",
-   "valor_base": 10604000,
+   "valor_base": 5302000,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "kestrel",
-    "valor": 757000,
+    "valor": 378500,
     "pagamento": "por_corrida",
     "duracao": 21,
     "unidade": "corridas"
@@ -2532,14 +2533,14 @@
    "ativo": true,
    "pais": "Brasil",
    "ramo": "Logística",
-   "valor_base": 7615000,
+   "valor_base": 3807500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 8
    },
    "contrato": {
     "equipe": "kestrel",
-    "valor": 7615000,
+    "valor": 3807500,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2553,14 +2554,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Finanças",
-   "valor_base": 13515000,
+   "valor_base": 6757500,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Reino Unido"
    },
    "contrato": {
     "equipe": "kestrel",
-    "valor": 13515000,
+    "valor": 6757500,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2574,14 +2575,14 @@
    "ativo": true,
    "pais": "Holanda",
    "ramo": "Automotivo",
-   "valor_base": 5378000,
+   "valor_base": 2689000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Holanda"
    },
    "contrato": {
     "equipe": "nordwind",
-    "valor": 5378000,
+    "valor": 2689000,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2595,14 +2596,14 @@
    "ativo": true,
    "pais": "Alemanha",
    "ramo": "Finanças",
-   "valor_base": 11509000,
+   "valor_base": 5754500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "nordwind",
-    "valor": 822000,
+    "valor": 411000,
     "pagamento": "por_corrida",
     "duracao": 21,
     "unidade": "corridas"
@@ -2616,14 +2617,14 @@
    "ativo": true,
    "pais": "Alemanha",
    "ramo": "Finanças",
-   "valor_base": 12072000,
+   "valor_base": 6036000,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "nordwind",
-    "valor": 12072000,
+    "valor": 6036000,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2637,14 +2638,14 @@
    "ativo": true,
    "pais": "Alemanha",
    "ramo": "Tecnologia",
-   "valor_base": 11949000,
+   "valor_base": 5974500,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Alemanha"
    },
    "contrato": {
     "equipe": "andes",
-    "valor": 854000,
+    "valor": 427000,
     "pagamento": "por_corrida",
     "duracao": 21,
     "unidade": "corridas"
@@ -2658,14 +2659,14 @@
    "ativo": true,
    "pais": "Reino Unido",
    "ramo": "Bebidas",
-   "valor_base": 5538000,
+   "valor_base": 2769000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Reino Unido"
    },
    "contrato": {
     "equipe": "andes",
-    "valor": 5538000,
+    "valor": 2769000,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2679,14 +2680,14 @@
    "ativo": true,
    "pais": "Brasil",
    "ramo": "Aviação",
-   "valor_base": 8612000,
+   "valor_base": 4306000,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Brasil"
    },
    "contrato": {
     "equipe": "tucano",
-    "valor": 8612000,
+    "valor": 4306000,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2700,14 +2701,14 @@
    "ativo": true,
    "pais": "Brasil",
    "ramo": "Bancos",
-   "valor_base": 8156000,
+   "valor_base": 4078000,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Brasil"
    },
    "contrato": {
     "equipe": "tucano",
-    "valor": 8156000,
+    "valor": 4078000,
     "pagamento": "por_temporada",
     "duracao": 3,
     "unidade": "temporadas"
@@ -2721,14 +2722,14 @@
    "ativo": true,
    "pais": "Canadá",
    "ramo": "Tecnologia",
-   "valor_base": 11200000,
+   "valor_base": 5600000,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
    },
    "contrato": {
     "equipe": "maple",
-    "valor": 11200000,
+    "valor": 5600000,
     "pagamento": "por_temporada",
     "duracao": 1,
     "unidade": "temporadas"
@@ -2742,14 +2743,14 @@
    "ativo": true,
    "pais": "Itália",
    "ramo": "Telecomunicações",
-   "valor_base": 9220000,
+   "valor_base": 4610000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Itália"
    },
    "contrato": {
     "equipe": "maple",
-    "valor": 659000,
+    "valor": 329500,
     "pagamento": "por_corrida",
     "duracao": 7,
     "unidade": "corridas"
@@ -2763,14 +2764,14 @@
    "ativo": true,
    "pais": "Estados Unidos",
    "ramo": "Bebidas",
-   "valor_base": 4632000,
+   "valor_base": 2316000,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Estados Unidos"
    },
    "contrato": {
     "equipe": "atlas",
-    "valor": 4632000,
+    "valor": 2316000,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2784,14 +2785,14 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Relógios",
-   "valor_base": 4666000,
+   "valor_base": 2333000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Japão"
    },
    "contrato": {
     "equipe": "atlas",
-    "valor": 4666000,
+    "valor": 2333000,
     "pagamento": "por_temporada",
     "duracao": 2,
     "unidade": "temporadas"
@@ -2805,7 +2806,7 @@
    "ativo": true,
    "pais": "Brasil",
    "ramo": "Aviação",
-   "valor_base": 8700000,
+   "valor_base": 4350000,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Brasil"
@@ -2820,7 +2821,7 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Energia",
-   "valor_base": 8294000,
+   "valor_base": 4147000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Japão"
@@ -2835,7 +2836,7 @@
    "ativo": true,
    "pais": "Canadá",
    "ramo": "Petróleo",
-   "valor_base": 6748000,
+   "valor_base": 3374000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Canadá"
@@ -2850,7 +2851,7 @@
    "ativo": true,
    "pais": "Japão",
    "ramo": "Telecomunicações",
-   "valor_base": 9790000,
+   "valor_base": 4895000,
    "preferencia": {
     "tipo": "nacionalidade_piloto",
     "valor": "Japão"
@@ -2865,7 +2866,7 @@
    "ativo": true,
    "pais": "Argentina",
    "ramo": "Eletrônicos",
-   "valor_base": 11363000,
+   "valor_base": 5681500,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Argentina"
@@ -2880,7 +2881,7 @@
    "ativo": false,
    "pais": "Itália",
    "ramo": "Bebidas",
-   "valor_base": 8142000,
+   "valor_base": 4071000,
    "preferencia": {
     "tipo": "nacionalidade_equipe",
     "valor": "Itália"
@@ -2895,7 +2896,7 @@
    "ativo": false,
    "pais": "Estados Unidos",
    "ramo": "Alimentos",
-   "valor_base": 6887000,
+   "valor_base": 3443500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 5
@@ -2910,7 +2911,7 @@
    "ativo": false,
    "pais": "Reino Unido",
    "ramo": "Finanças",
-   "valor_base": 6627000,
+   "valor_base": 3313500,
    "preferencia": {
     "tipo": "posicao_campeonato",
     "valor": 8

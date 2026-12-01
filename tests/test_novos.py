@@ -109,7 +109,7 @@ class TestMercado(unittest.TestCase):
         eq = st["categorias"]["formula_beta"]["equipes"]["prisma"]
         eq["chassis"] = None
         self.assertIsNone(mercado.contratar_parte(st, "formula_beta", eq, "chassis", "ch_marlin", 2, "corridas", "agora"))
-        self.assertEqual(eq["chassis"]["contrato"], {"valor_por_corrida": 50000, "corridas": 2})
+        self.assertEqual(eq["chassis"]["contrato"], {"valor_por_corrida": 25000, "corridas": 2})   # preço por carro
         mercado.fim_de_corrida_partes(st, "formula_beta")
         mercado.fim_de_corrida_partes(st, "formula_beta")
         self.assertIsNone(eq["chassis"])

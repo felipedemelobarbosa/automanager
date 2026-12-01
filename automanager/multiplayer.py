@@ -281,7 +281,7 @@ def salvar_liga(st, caminho):
 
 
 def carregar_liga(caminho):
-    st = state.carregar(caminho)
+    st = state.carregar(caminho, converter=False)      # a conversão de preços vem depois do checksum
     if not st.get("multiplayer"):
         raise ErroLiga("Este arquivo não é de uma liga multijogador.")
     soma = st["multiplayer"].pop("checksum_liga", None)
@@ -290,6 +290,8 @@ def carregar_liga(caminho):
         if _hash(st) != soma:
             raise ErroLiga("Checksum do arquivo da liga não confere: o arquivo foi alterado ou corrompido.")
         st["nome_save"] = os.path.splitext(os.path.basename(caminho))[0]
+    from . import carros
+    carros.converter_estado(st)                         # liga antiga: preços da equipe inteira passam a ser por carro
     return st
 
 

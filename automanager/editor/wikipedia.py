@@ -381,6 +381,7 @@ def importar(html, ano, cid, nome, modelo, semente=None):
     cat = copy.deepcopy(modelo["categoria"])
     cat.update({"id": cid, "nome": nome, "ano": int(ano)})
     regras = cat["regras"]
+    regras["precos_por_carro"] = True                       # os preços padrão abaixo são por carro
     regras["desenvolvimento_chassis_por_equipe"] = not info["chassis_monomarca"]
     proprios = [e["id"] for e in equipes.values() if (e.get("motor") or {}).get("origem") == "proprio"]
     regras["desenvolvimento_motor_por_equipe"] = bool(proprios)
@@ -586,7 +587,7 @@ def _importar_inscritos(t_ent, cab, pil_cls, con_cls, total_rodadas, rng, avisos
             chid = f"ch_{_slug(k)}"
             chassis[chid] = {"id": chid, "nome": exemplo or "Chassis padrão", "nacionalidade": "", "equipe": None,
                              "atributos": {a: 70 for a in ATRIBUTOS_CHASSIS},
-                             "contrato": {"valor_por_corrida": 50000, "temporadas": 1}}
+                             "contrato": {"valor_por_corrida": 25000, "temporadas": 1}}
         for e in equipes.values():
             chid = f"ch_{_slug(_norm(e['_tmp']['chassis']))}" if e["_tmp"]["chassis"] else f"ch_{_slug(lista_ch[0])}"
             if chid not in chassis:
@@ -604,12 +605,12 @@ def _importar_inscritos(t_ent, cab, pil_cls, con_cls, total_rodadas, rng, avisos
                 chassis[chid] = {"id": chid, "nome": e["_tmp"]["chassis"] or con, "nacionalidade": e["nacionalidade"],
                                  "equipe": dono, "atributos": {a: int(max(5, min(99, rng.gauss(nota_con, 4))))
                                                               for a in ATRIBUTOS_CHASSIS},
-                                 "contrato": {"valor_por_corrida": 60000, "temporadas": 1}}
+                                 "contrato": {"valor_por_corrida": 30000, "temporadas": 1}}
             if dono == e["id"]:
                 e["chassis"] = {"id": chid, "origem": "proprio"}
             else:
                 e["chassis"] = {"id": chid, "origem": "terceiros",
-                                "contrato": {"valor_por_corrida": 60000, "temporadas": 1}}
+                                "contrato": {"valor_por_corrida": 30000, "temporadas": 1}}
         avisos.append("Época com inscritos particulares: as equipes são os inscritos; o chassis vem do construtor.")
     else:
         for e in equipes.values():
@@ -625,10 +626,10 @@ def _importar_inscritos(t_ent, cab, pil_cls, con_cls, total_rodadas, rng, avisos
         motores["mot_padrao"] = {"id": "mot_padrao", "nome": "Motor padrão", "nacionalidade": "", "potencia": 70,
                                  "fabricante": {"tipo": "fabricante"},
                                  "exclusividade": {"exclusivo": False, "equipe": None},
-                                 "contrato": {"valor_por_corrida": 40000, "temporadas": 1}}
+                                 "contrato": {"valor_por_corrida": 20000, "temporadas": 1}}
         for e in equipes.values():
             e["motor"] = {"id": "mot_padrao", "origem": "fabricante",
-                          "contrato": {"valor_por_corrida": 40000, "temporadas": 1}}
+                          "contrato": {"valor_por_corrida": 20000, "temporadas": 1}}
         avisos.append("Sem coluna de motor: criado um motor padrão único.")
     else:
         por_nome = {_norm(e["nome"]): e["id"] for e in equipes.values()}
@@ -638,13 +639,13 @@ def _importar_inscritos(t_ent, cab, pil_cls, con_cls, total_rodadas, rng, avisos
             m = motores.setdefault(mid, {"id": mid, "nome": e["_tmp"]["motor"] or marca, "nacionalidade": "",
                                          "potencia": 0, "fabricante": {"tipo": "fabricante"},
                                          "exclusividade": {"exclusivo": False, "equipe": None},
-                                         "contrato": {"valor_por_corrida": 300000, "temporadas": 1}})
+                                         "contrato": {"valor_por_corrida": 150000, "temporadas": 1}})
             m["potencia"] = max(m["potencia"], int(max(40, min(99, e["_tmp"]["nota"] + rng.uniform(-3, 3)))))
             dono = por_nome.get(_norm(marca))
             if dono and not chassis_monomarca:
                 m["fabricante"] = {"tipo": "equipe", "equipe": dono}
                 m["nacionalidade"] = equipes[dono]["nacionalidade"]
-                m["contrato"]["valor_por_corrida"] = 450000
+                m["contrato"]["valor_por_corrida"] = 225000
             if m["fabricante"]["tipo"] == "equipe" and m["fabricante"]["equipe"] == e["id"]:
                 e["motor"] = {"id": mid, "origem": "proprio"}
             else:

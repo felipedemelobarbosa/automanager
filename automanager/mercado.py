@@ -3,7 +3,7 @@ chassis/motores de terceiros (quando não há desenvolvimento) e patrocinadores.
 """
 import random
 
-from . import ratings, campeonato, contratos
+from . import ratings, campeonato, carros, contratos
 from .state import noticia, pilotos_da_equipe, chassis_da_equipe, motor_da_equipe, lancar, eh_humana, quem
 from .util import clamp, dinheiro
 
@@ -263,7 +263,8 @@ def multa_parte(st, cid, eq, parte, a_partir_de=None):
         return 0.0
     if clausula_ativa(st, eq, parte):
         return 0.0                                    # cláusula de desempenho: sai sem multa
-    return multa(st, info.get("contrato"), cid, a_partir_de=a_partir_de)
+    from . import carros                              # preço por carro × carros cobrados da equipe
+    return multa(st, info.get("contrato"), cid, a_partir_de=a_partir_de) * carros.carros_cobrados(st, cid, eq)
 
 
 def rescindir_parte(st, cid, eq, parte):
@@ -823,14 +824,17 @@ def clientes_do_chassis(st, cid, chid):
 
 def preco_chassis_de_equipe(st, cid, ch):
     """Chassis de equipe vendido a clientes: sem preço na database, vale 15% do orçamento médio por temporada
-    (nível 75), proporcional ao nível; recalculado a cada temporada."""
+    (nível 75) para uma equipe com o máximo de carros, proporcional ao nível; o preço guardado é por carro.
+    Recalculado a cada temporada."""
     ct = ch.get("contrato")
     if ct and (not ct.get("automatico") or ct.get("ano") == st["ano"]):
         return ct["valor_por_corrida"]
     c = st["categorias"][cid]
     v = list((ch.get("atributos") or {}).values())
     nivel = sum(v) / len(v) if v else 50
-    valor = round(0.15 * c["categoria"]["regras"]["orcamento_medio"] / corridas_na_temporada(c) * nivel / 75, -2)
+    from . import carros
+    valor = round(0.15 * c["categoria"]["regras"]["orcamento_medio"] / corridas_na_temporada(c) * nivel / 75
+                  / carros.maximo(c["categoria"]), -2)
     ch["contrato"] = {"valor_por_corrida": valor, "temporadas": 1, "automatico": True, "ano": st["ano"]}
     return valor
 
@@ -958,7 +962,7 @@ def contratar_parte(st, cid, eq, parte, ent_id, duracao, unidade, inicio, rescin
     quando = "imediato" if ano == st["ano"] else f"a partir de {ano}"
     nome = quem(st, cid, eq["id"]) if eh_usuario(st, cid, eq["id"]) else eq["nome"]
     noticia(st, f"{nome} fecha contrato de {parte} com {ent['nome']} ({contratos.descricao(ct)}, "
-                f"{dinheiro(ct['valor_por_corrida'])} por corrida, {quando}).", cid,
+                f"{dinheiro(ct['valor_por_corrida'])} por carro por corrida, {quando}).", cid,
             "usuario" if eh_usuario(st, cid, eq["id"]) else "contrato", equipe=eq["id"])
     return None
 
@@ -980,7 +984,7 @@ def fazer_proposta_parte(st, cid, eq, parte, ent_id, valor, duracao, unidade, in
         "duracao": int(duracao), "unidade": unidade, "inicio": inicio, "rescindir": bool(rescindir),
         "semana": st["semana"], "ano": st["ano"], "ia": ia}
     if not ia:
-        noticia(st, f"{quem(st, cid, eq['id'])} fez proposta pelo {parte} {ent['nome']} ({dinheiro(valor)} por corrida, "
+        noticia(st, f"{quem(st, cid, eq['id'])} fez proposta pelo {parte} {ent['nome']} ({dinheiro(valor)} por carro por corrida, "
                     f"{duracao} {unidade}). Resposta na próxima semana.", cid, "usuario", equipe=eq["id"])
     return None
 
@@ -1008,7 +1012,7 @@ def _responder_propostas_partes(st):
         if pr["valor_por_corrida"] + 1e-6 < pedido:
             if humano:
                 noticia(st, f"{ent['nome']} recusa a proposta da {eq['nome']} ({dinheiro(pr['valor_por_corrida'])} por "
-                            f"corrida): o fornecedor quer mais.", cid, "usuario", equipe=eq["id"])
+                            f"carro por corrida): o fornecedor quer mais.", cid, "usuario", equipe=eq["id"])
             continue
         erro = contratar_parte(st, cid, eq, parte, pr["id"], pr["duracao"], pr["unidade"], pr["inicio"],
                                rescindir=pr.get("rescindir"), valor=pr["valor_por_corrida"])
@@ -1040,7 +1044,8 @@ def _escolha_ia(st, cid, eq, parte):
     if not disp:
         return None
     caixa = max(0.0, eq["financas"]["caixa"])
-    precos = {e["id"]: e["contrato"]["valor_por_corrida"] * n for e in disp}
+    from . import carros
+    precos = {e["id"]: e["contrato"]["valor_por_corrida"] * n * carros.carros_cobrados(st, cid, eq) for e in disp}
     pmax = max(precos.values()) or 1
     cabem = [e for e in disp if precos[e["id"]] <= caixa * 0.3] or [min(disp, key=lambda e: precos[e["id"]])]
     return max(cabem, key=lambda e: nota_parte(e, parte, c["categoria"]) * (1 - 0.4 * precos[e["id"]] / pmax))
@@ -1205,12 +1210,18 @@ def virada_partes(st, cid):
 
 
 # ====================================================================== patrocinadores
-def indice_equipe(st, cid, eq, rng):
-    """Índice carro x pilotos (com aleatoriedade); depois da 1ª corrida inclui o desempenho."""
+def indice_equipe(st, cid, eq, rng, carro_num=None):
+    """Índice carro x pilotos (com aleatoriedade); depois da 1ª corrida inclui o desempenho. `carro_num`
+    (patrocínio por carro): só o piloto daquele carro."""
     c = st["categorias"][cid]
     cat = c["categoria"]
     carro = ratings.nota_geral_carro(chassis_da_equipe(st, cid, eq), motor_da_equipe(st, cid, eq), cat)
-    pil = [p for p in pilotos_da_equipe(st, cid, eq["id"]) if p["contrato"]["situacao"] == "principal"]
+    if carro_num:
+        from . import carros
+        p = carros.piloto_do_carro(st, cid, eq, carro_num)
+        pil = [p] if p else []
+    else:
+        pil = [p for p in pilotos_da_equipe(st, cid, eq["id"]) if p["contrato"]["situacao"] == "principal"]
     nota_p = sum(ratings.nota_geral_piloto(p, cat) for p in pil) / len(pil) if pil else 0
     idx = 0.5 * carro + 0.5 * nota_p
     if contratos.resultados_da_temporada(st, cid):
@@ -1223,12 +1234,16 @@ def indice_equipe(st, cid, eq, rng):
     return idx * rng.uniform(0.85, 1.15)
 
 
-def _bonus_preferencia(st, cid, eq, pat):
+def _bonus_preferencia(st, cid, eq, pat, carro_num=None):
     pref = pat.get("preferencia") or {}
     tipo, valor = pref.get("tipo"), pref.get("valor")
     if tipo == "nacionalidade_equipe":
         return 1.15 if eq.get("nacionalidade") == valor else 1.0
     if tipo == "nacionalidade_piloto":
+        if carro_num:                                     # patrocínio por carro: o piloto daquele carro
+            from . import carros
+            p = carros.piloto_do_carro(st, cid, eq, carro_num)
+            return 1.15 if p and p["nacionalidade"] == valor else 1.0
         return 1.15 if any(p["nacionalidade"] == valor for p in pilotos_da_equipe(st, cid, eq["id"])) else 1.0
     if tipo == "posicao_campeonato" and contratos.resultados_da_temporada(st, cid):
         pos = campeonato.posicao_equipe(st, cid, eq["id"])
@@ -1255,27 +1270,41 @@ def rotina_patrocinadores(st, rng=random):
         if not equipes:
             continue
         _garantir_patrocinadores(st, cid, equipes, rng)
-        com = {p["contrato"]["equipe"] for p in c["patrocinadores"].values() if p.get("contrato")}
-        prob = cfg.get("prob_busca_semanal", 0.1) * (3 if any(e["id"] not in com for e in equipes) else 1)
+        por_carro = carros.patrocinio_por_carro(cat)
+        if por_carro:
+            vagas = _vagas_por_carro(st, cid, equipes)
+            prob = cfg.get("prob_busca_semanal", 0.1) * (3 if any(q == 0 for q in vagas.values()) else 1)
+        else:
+            com = {p["contrato"]["equipe"] for p in c["patrocinadores"].values() if p.get("contrato")}
+            prob = cfg.get("prob_busca_semanal", 0.1) * (3 if any(e["id"] not in com for e in equipes) else 1)
         for pat in list(c["patrocinadores"].values()):
             if not pat.get("ativo") or pat.get("contrato") or pat.get("oferta_pendente"):
                 continue
             if rng.random() > prob:
                 continue
-            # sorteio ponderado: equipes melhores são mais prováveis, mas não garantidas;
-            # cada patrocinador que a equipe já tem reduz um pouco sua atratividade
-            qtd = {e["id"]: 0 for e in equipes}
-            for outro in c["patrocinadores"].values():
-                if outro.get("contrato") and outro["contrato"].get("equipe") in qtd:
-                    qtd[outro["contrato"]["equipe"]] += 1
-            # toda equipe precisa de patrocínio: enquanto houver equipe sem nenhum, só elas entram no sorteio
-            pendentes = {o["equipe"] for o in st.get("ofertas_patrocinio", []) if o.get("equipe")}
-            sem = [e for e in equipes if qtd[e["id"]] == 0 and e["id"] not in pendentes]
-            candidatas = sem or equipes
-            notas = [(indice_equipe(st, cid, eq, rng) * _bonus_preferencia(st, cid, eq, pat), eq) for eq in candidatas]
-            pesos = [max(1.0, i) ** 3 * 0.75 ** qtd[eq["id"]] for i, eq in notas]
-            idx, eq = rng.choices(notas, weights=pesos)[0]
-            base = pat.get("valor_base") or cat["regras"]["orcamento_medio"] * 0.05
+            carro_num = None
+            if por_carro:
+                escolha = _sortear_carro(st, cid, equipes, pat, rng)
+                if not escolha:
+                    continue                                   # todos os carros com o máximo de patrocinadores
+                idx, eq, carro_num = escolha
+            else:
+                # sorteio ponderado: equipes melhores são mais prováveis, mas não garantidas;
+                # cada patrocinador que a equipe já tem reduz um pouco sua atratividade
+                qtd = {e["id"]: 0 for e in equipes}
+                for outro in c["patrocinadores"].values():
+                    if outro.get("contrato") and outro["contrato"].get("equipe") in qtd:
+                        qtd[outro["contrato"]["equipe"]] += 1
+                # toda equipe precisa de patrocínio: enquanto houver equipe sem nenhum, só elas entram no sorteio
+                pendentes = {o["equipe"] for o in st.get("ofertas_patrocinio", []) if o.get("equipe")}
+                sem = [e for e in equipes if qtd[e["id"]] == 0 and e["id"] not in pendentes]
+                candidatas = sem or equipes
+                notas = [(indice_equipe(st, cid, eq, rng) * _bonus_preferencia(st, cid, eq, pat), eq)
+                         for eq in candidatas]
+                pesos = [max(1.0, i) ** 3 * 0.75 ** qtd[eq["id"]] for i, eq in notas]
+                idx, eq = rng.choices(notas, weights=pesos)[0]
+            # valor_base e o valor do contrato são de UM carro (modo A: pago × carros que largam)
+            base = pat.get("valor_base") or cat["regras"]["orcamento_medio"] * 0.05 / carros.maximo(cat)
             anual = round(base * (0.5 + clamp(idx, 0, 120) / 100), -3)
             if rng.random() < 0.6:
                 proposta = {"valor": anual, "pagamento": "por_temporada", "duracao": rng.choice([1, 2, 3]),
@@ -1283,26 +1312,74 @@ def rotina_patrocinadores(st, rng=random):
             else:
                 proposta = {"valor": round(anual / n, -2), "pagamento": "por_corrida",
                             "duracao": rng.choice([max(1, n // 2), n, n + n // 2]), "unidade": "corridas"}
+            if carro_num:
+                proposta["carro"] = carro_num
             if eh_usuario(st, cid, eq["id"]):
                 pat["oferta_pendente"] = True
                 ofertas.append(dict(proposta, patrocinador=pat["id"], categoria=cid, semana=st["semana"],
                                     ano=st["ano"], equipe=eq["id"]))
-                destino = "à sua equipe" if not st.get("multiplayer") else f"à {eq['nome']}"
+                if carro_num:
+                    destino = f"ao carro {carro_num} da sua equipe" if not st.get("multiplayer") \
+                        else f"ao carro {carro_num} da {eq['nome']}"
+                else:
+                    destino = "à sua equipe" if not st.get("multiplayer") else f"à {eq['nome']}"
                 noticia(st, f"A {pat['nome']} ({pat['ramo']}) oferece patrocínio {destino}: "
-                            f"{dinheiro(proposta['valor'])} {proposta['pagamento'].replace('_', ' ')}, "
+                            f"{dinheiro(proposta['valor'])} {proposta['pagamento'].replace('_', ' ')} por carro, "
                             f"{proposta['duracao']} {proposta['unidade']} (Mercado > Patrocinadores).", cid, "usuario",
                         equipe=eq["id"])
             else:
                 pat["contrato"] = dict(proposta, equipe=eq["id"])
-                noticia(st, f"{eq['nome']} fecha patrocínio com a {pat['nome']} ({pat['ramo']}).", cid, "patrocinio")
+                if carro_num:
+                    noticia(st, f"{eq['nome']} fecha patrocínio com a {pat['nome']} ({pat['ramo']}) para o carro "
+                                f"{carro_num}.", cid, "patrocinio")
+                else:
+                    noticia(st, f"{eq['nome']} fecha patrocínio com a {pat['nome']} ({pat['ramo']}).", cid,
+                            "patrocinio")
+
+
+def _vagas_por_carro(st, cid, equipes):
+    """Modo B: {(equipe, carro): patrocinadores (com contrato ou oferta pendente)}."""
+    out = {}
+    for eq in equipes:
+        for k, q in carros.contar_por_carro(st, cid, eq).items():
+            out[(eq["id"], k)] = q
+    return out
+
+
+def _sortear_carro(st, cid, equipes, pat, rng):
+    """Modo B: sorteia o carro que recebe a oferta. Enquanto houver carro sem patrocinador, só eles entram; numa
+    equipe, um carro só ganha o segundo (terceiro...) quando todos os carros dela já têm o mesmo número; nenhum
+    passa de regras.patrocinadores_por_carro. Retorna (índice, equipe, carro) ou None."""
+    limite = carros.limite_por_carro(st["categorias"][cid]["categoria"])
+    vagas = _vagas_por_carro(st, cid, equipes)
+    por_eq = {e["id"]: e for e in equipes}
+    if any(q == 0 for q in vagas.values()):
+        cand = [k for k, q in vagas.items() if q == 0]
+    else:
+        menor = {}
+        for (eid, _), q in vagas.items():
+            menor[eid] = min(menor.get(eid, q), q)
+        cand = [k for k, q in vagas.items() if q < limite and q == menor[k[0]]]
+    if not cand:
+        return None
+    qtd_eq = {}
+    for (eid, _), q in vagas.items():
+        qtd_eq[eid] = qtd_eq.get(eid, 0) + q
+    notas = [(indice_equipe(st, cid, por_eq[eid], rng, k) * _bonus_preferencia(st, cid, por_eq[eid], pat, k),
+              por_eq[eid], k) for eid, k in cand]
+    pesos = [max(1.0, i) ** 3 * 0.75 ** vagas[(eq["id"], k)] for i, eq, k in notas]
+    return rng.choices(notas, weights=pesos)[0]
 
 
 def _garantir_patrocinadores(st, cid, equipes, rng):
     """Se há menos patrocinadores livres do que equipes sem patrocínio, cria empresas fictícias."""
     c = st["categorias"][cid]
-    com = {p["contrato"]["equipe"] for p in c["patrocinadores"].values() if p.get("contrato")}
-    com |= {o["equipe"] for o in st.get("ofertas_patrocinio", []) if o.get("equipe")}
-    sem = [e for e in equipes if e["id"] not in com]
+    if carros.patrocinio_por_carro(c["categoria"]):           # modo B: carros sem patrocinador
+        sem = [k for k, q in _vagas_por_carro(st, cid, equipes).items() if q == 0]
+    else:
+        com = {p["contrato"]["equipe"] for p in c["patrocinadores"].values() if p.get("contrato")}
+        com |= {o["equipe"] for o in st.get("ofertas_patrocinio", []) if o.get("equipe")}
+        sem = [e for e in equipes if e["id"] not in com]
     livres = [p for p in c["patrocinadores"].values() if p.get("ativo") and not p.get("contrato")]
     faltam = len(sem) - len(livres)
     if faltam <= 0:
@@ -1332,7 +1409,7 @@ def _garantir_patrocinadores(st, cid, equipes, rng):
         c["patrocinadores"][pid] = {
             "id": pid, "nome": nome, "ativo": True, "pais": rng.choice(paises),
             "ramo": (emp.get("ramos") or {}).get(suf, "Diversos"),
-            "valor_base": round(orc * rng.uniform(0.07, 0.18), -3),
+            "valor_base": round(orc * rng.uniform(0.07, 0.18) / carros.maximo(c["categoria"]), -3),   # por carro
             "preferencia": {"tipo": "posicao_campeonato", "valor": rng.choice([3, 5, 8, 12])},
             "contrato": None, "prob_fechamento": 0.03, "prob_surgimento": 0.0, "ficticio": True}
         noticia(st, f"A empresa {nome} entra no esporte e busca uma equipe para patrocinar.", cid, "patrocinio")
@@ -1347,8 +1424,13 @@ def responder_patrocinio(st, oferta, aceitar):
         eid = oferta.get("equipe") or st["usuario"]["equipe"]
         pat["contrato"] = {"equipe": eid, "valor": oferta["valor"],
                            "pagamento": oferta["pagamento"], "duracao": oferta["duracao"], "unidade": oferta["unidade"]}
-        noticia(st, f"{quem(st, oferta['categoria'], eid)} fecha patrocínio com a {pat['nome']}.", oferta["categoria"],
-                "usuario", equipe=eid)
+        if oferta.get("carro"):
+            pat["contrato"]["carro"] = oferta["carro"]
+            noticia(st, f"{quem(st, oferta['categoria'], eid)} fecha patrocínio com a {pat['nome']} para o carro "
+                        f"{oferta['carro']}.", oferta["categoria"], "usuario", equipe=eid)
+        else:
+            noticia(st, f"{quem(st, oferta['categoria'], eid)} fecha patrocínio com a {pat['nome']}.",
+                    oferta["categoria"], "usuario", equipe=eid)
 
 
 def aplicar_idade_maxima(st):

@@ -123,8 +123,10 @@ def novo_jogo(caminhos, semente=None):
     from . import fornecedores, regulamento, tempo_base
     fornecedores.iniciar(st)
     tempo_base.iniciar(st)
-    from . import mercado
+    from . import mercado, carros
     mercado.atualizar_precos_chassis(st)
+    for cid in st["categorias"]:
+        carros.distribuir_patrocinios(st, cid)      # patrocínio por carro: contrato da database sem carro
     for c in st["categorias"].values():
         if regulamento.cfg(c["categoria"])["ativo"]:
             regulamento.estado(c)
@@ -388,10 +390,13 @@ def salvar(st, nome, pasta=PASTA_SAVES):
     return caminho
 
 
-def carregar(caminho):
+def carregar(caminho, converter=True):
     with open(caminho, encoding="utf-8") as f:
         st = json.load(f)
     if st.get("versao") != VERSAO_SAVE:
         raise db.ErroDatabase("Versão de savegame incompatível.")
+    if converter:
+        from . import carros
+        carros.converter_estado(st)               # save antigo: preços da equipe inteira passam a ser por carro
     st["nome_save"] = os.path.splitext(os.path.basename(caminho))[0]
     return st

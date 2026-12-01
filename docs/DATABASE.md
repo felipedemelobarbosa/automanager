@@ -37,8 +37,12 @@ Campos extras que você acrescentar são preservados no savegame.
 | `regras.orcamento_medio` | em dólares |
 | `regras.inflacao_media_anual` | ex.: 0.03 = 3% |
 | `regras.patrocinios` | há patrocínios? |
+| `regras.precos_por_carro` | `true`: os preços de chassis/motor (`contrato.valor_por_corrida` de chassis, motores e das peças compradas das equipes) e os valores de patrocínio (`valor_base`, `contrato.valor`) são de UM carro. Arquivo sem a marca (antigo, preços da equipe inteira): ao abrir no jogo ou no editor, esses valores são divididos pelo máximo de carros (`pilotos_principais_por_equipe`) e a marca é gravada; saves e ligas antigos são convertidos do mesmo jeito |
+| `regras.cobranca_partes` | `"por_carro"` (padrão): a cada corrida a equipe paga preço × carros que largaram (abandono conta, "não largou" não; mínimo 1); `"por_equipe"`: preço × máximo de carros. O fornecedor recebe o mesmo. Multas e previsões usam os carros previstos (titulares, até o máximo) |
+| `regras.patrocinio_por` | `"equipe"` (padrão): contrato da equipe, valor por carro, pago × carros que largaram (mínimo 1). `"carro"`: cada contrato é de um carro (`contrato.carro`), vale pelo índice do carro e do piloto dele (a preferência por nacionalidade de piloto olha esse piloto) e só paga nas corridas em que esse carro larga. Carros numerados pelos titulares na ordem dos contratos (mais antigo = 1); o patrocinador fica com o número se o piloto sair |
+| `regras.patrocinadores_por_carro` | patrocínio por carro: máximo por carro (3); todo carro ganha um antes de algum ganhar o segundo |
 | `regras.renda_tv` | `{ativa, ano_inicio, valor_medio_por_equipe, fator_por_posicao_campeonato[]}`. Paga a cada corrida: valor médio ÷ corridas × o fator da posição da equipe na classificação FINAL da temporada anterior (como a divisão de prêmios da F1). 1º ano do jogo: fator 1,0 para todas; equipe que não estava na classificação (nova): fator do último lugar. `ano_inicio` (opcional): antes dele não há renda de TV (nem sempre houve transmissão; F1: acordos de TV a partir do Pacto da Concórdia de 1981) |
-| `regras.premios_corrida` | `{ativa, vitoria, podio, por_ponto}` (USD): depois de cada corrida, a equipe recebe o prêmio da vitória (1º), o de pódio por carro do 1º ao 3º e o valor por ponto marcado (corrida cancelada não paga). Sobem com a inflação. Exemplo: Fórmula Alfa 300 mil / 150 mil / 13,5 mil por ponto; Fórmula Beta 25 mil / 12 mil / 1,2 mil – total da temporada ~5% dos orçamentos somados (referência: premiações de corrida da IndyCar), ~5 a 7% da receita das equipes. Entra na receita prevista das equipes do PC (média por equipe) |
+| `regras.premios_corrida` | `{ativa, vitoria, podio, por_ponto}` (USD): depois de cada corrida, a equipe recebe o prêmio da vitória (1º), o de pódio por carro do 1º ao 3º e o valor por ponto marcado (corrida cancelada não paga). Sobem com a inflação. Exemplo: Fórmula Alfa 300 mil / 150 mil / 13,5 mil por ponto; Fórmula Beta 25 mil / 12 mil / 1,2 mil – total da temporada ~5% dos orçamentos somados (referência: premiações de corrida da IndyCar), ~5 a 7% da receita das equipes. Entra na receita prevista das equipes do PC por carro: total pago por corrida ÷ carros previstos de todas as equipes × carros previstos da equipe |
 | `regras.importancia_carro` / `importancia_piloto` | pesos; devem somar 1.0 |
 | `desenvolvimento_inicial` | equipe criada pelo usuário: `{chassis|motor: {custo_por_ponto, atributo_base, atributo_maximo}}` |
 | `pontuacao` | `{posicoes[], volta_mais_rapida, pole}` |
@@ -92,7 +96,7 @@ lista a partir da coluna "Rounds" da tabela de inscritos.
 confiabilidade, classificacao, chuva, pneus}, contrato}`
 
 - `equipe`: id da equipe dona (chassis próprio) ou `null` (chassis de fornecedor)
-- `contrato`: termos oferecidos quando de terceiros: `{valor_por_corrida, temporadas}`
+- `contrato`: termos oferecidos quando de terceiros: `{valor_por_corrida, temporadas}` (preço por carro)
 
 ## motores
 
@@ -100,13 +104,13 @@ confiabilidade, classificacao, chuva, pneus}, contrato}`
 
 - `fabricante`: `{"tipo": "equipe", "equipe": "<id>"}` ou `{"tipo": "fabricante"}`
 - `exclusividade`: `{"exclusivo": true, "equipe": "<nome da equipe>"}`: só essa equipe (e a fabricante) pode usar
-- `contrato`: termos oferecidos a clientes `{valor_por_corrida, temporadas}`
+- `contrato`: termos oferecidos a clientes `{valor_por_corrida, temporadas}` (preço por carro)
 
 ## equipes
 
 `{id, nome, ativa, nacionalidade, recursos, caixa, chassis, motor, ano_surgimento, prob_fechamento, prob_surgimento, cor, cor_secundaria, wikipedia, logotipo}`
 
-- `chassis`: `{id, origem: "proprio"|"terceiros", contrato?: {valor_por_corrida, temporadas}}`
+- `chassis`: `{id, origem: "proprio"|"terceiros", contrato?: {valor_por_corrida, temporadas}}` (preço por carro)
 - `motor`: `{id, origem: "proprio"|"equipe"|"fabricante", contrato?}`. Com `proprio`, o menu Desenvolvimento > Motor é liberado
 - `chassis_futuro` / `motor_futuro` (opcionais, um por peça): peça já comprada para uma temporada futura,
   `{id, origem, contrato: {valor_por_corrida, temporadas|corridas, inicio_ano}}`. Origem: chassis `terceiros`|`equipe`,
@@ -121,10 +125,12 @@ confiabilidade, classificacao, chuva, pneus}, contrato}`
 
 `{id, nome, ativo, pais, ramo, valor_base, preferencia, contrato, prob_fechamento, prob_surgimento}`
 
-- `valor_base`: valor anual de referência das propostas que o patrocinador faz
+- `valor_base`: valor anual de referência das propostas que o patrocinador faz, por carro
 
 - `preferencia`: `{tipo: "nacionalidade_piloto"|"nacionalidade_equipe"|"posicao_campeonato", valor}`
-- `contrato`: `{equipe, valor, pagamento: "por_corrida"|"por_temporada", duracao, unidade: "corridas"|"temporadas"}`
+- `contrato`: `{equipe, valor, pagamento: "por_corrida"|"por_temporada", duracao, unidade: "corridas"|"temporadas", carro?}`.
+  `valor` por carro. `carro` (1 até o máximo de carros): só com `regras.patrocinio_por` = `"carro"`; sem ele, o jogo
+  dá o contrato ao carro da equipe com menos patrocinadores. No máximo `patrocinadores_por_carro` por carro
 
 ## calendario
 
