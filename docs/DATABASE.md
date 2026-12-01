@@ -167,6 +167,11 @@ calendário) são caminhos relativos a `database/imagens/` (ex.: `"pilotos/max_v
 para chassis e motores usa o artigo da marca – construtor / fabricante do motor –, que costuma ter o logotipo).
 
 Bandeiras: `database/imagens/bandeiras/<país em português, sem acentos>.png` (ex.: `brasil.png`, `reino_unido.png`).
+Tamanho: PNG de preferência com 64 px de largura e a proporção da bandeira (64×43 para 3:2); o jogo guarda no máximo
+64×64 (com Pillow, qualquer tamanho/formato é reduzido sozinho; sem Pillow, só PNG, como está).
+Países acrescentados no editor (Países e bandeiras: extintos da Wikipedia ou criados): `database/paises.json`,
+`{"paises": [{"nome", "en", "tipo": "extinto"|"criado", "periodo", "bandeira_wiki"}]}` – entram na lista de países
+do jogo (campos de país, conferência de nomes, importadores).
 Já vêm no jogo (104 países). Não precisam de campo: são achadas pela `nacionalidade` (pilotos, equipes, chassis,
 motores), pelo `pais` (patrocinadores) e pelo país no fim do `local` (calendário: `"Serra Azul, Brasil"`). Nomes em
 inglês também são reconhecidos.

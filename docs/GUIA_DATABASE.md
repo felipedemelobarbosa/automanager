@@ -48,6 +48,7 @@ Main menu > **Open editor**.
 | **Import from Wikipedia...** | Wizard: series and year, choose the season page, copy rules from an existing file, review teams/calendar, apply. Fills drivers, teams, chassis, engines, calendar and (optionally) images. Ratings are estimated from the season's results; track data uses defaults to adjust. |
 | **Find images...** | Downloads the missing photos, logos, track images and flags from Wikipedia. |
 | **Images from folder...** | Matches the files of a folder to records by file name (name, ID or article; for tracks also the location). Sub-folders `pilotos/`, `equipes/`, `chassis/`, `motores/`, `pistas/`, `bandeiras/` limit the type. |
+| **Countries and flags...** | The list of countries the game knows, with flags. **Add defunct countries (Wikipedia)**: loads Wikipedia's "List of former sovereign states" (modern states, with years; filter "only those that existed after 1900"), select one or more and the flags are downloaded from Wikimedia; rename afterwards with Edit... (e.g. "Socialist Federal Republic of Yugoslavia" → "Iugoslávia"). **Create country**: name, English name (optional), period, flag from a file. **Replace flag**, **Import flags from a folder** (file named after the country, in Portuguese or English). Added countries can be removed; the game's own list cannot. Flag size: see section 10. |
 
 ### Record tabs (Drivers, Chassis, Engines, Teams, Sponsors, Calendar)
 
@@ -442,6 +443,12 @@ Event constants (`simulacao.*`; all optional, default in brackets):
 - **Images**: `database/imagens/` (paths in `imagem`/`logotipo`). Flags in
   `database/imagens/bandeiras/<country in Portuguese, no accents>.png` (104 included), found by nationality,
   country or the location of the track.
+- **Countries added in the editor**: `database/paises.json` – `{"paises": [{"nome", "en", "tipo"
+  ("extinto" or "criado"), "periodo", "bandeira_wiki"}]}`. They join the game's country list (country fields,
+  name checks, Wikipedia import). Edit them with Countries and flags...
+- **Flag size**: PNG, ideally 64 px wide with the flag's proportions (64×43 for 3:2, 64×32 for 2:1). The game
+  keeps at most 64×64 and shows flags small (about 18×12 in lists), so fine details disappear. With the Pillow
+  library, any size and format (PNG, JPG, GIF) is reduced automatically; without it, PNG only, kept as is.
 
 ---
 
@@ -499,3 +506,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-11-28 | Team principal career (on/off per game or league) uses the series `tier`: lower series for a fired team principal, reputation weight and seat requirement. A player can manage several teams (one per series). |
 | 2026-11-29 | Facilities (`recursos`) evolve in new games: works, maintenance, wear (new `categoria.estrutura` settings); effects on car development centred on the series average; teams created during the game start at 35. |
 | 2026-12-01 | Regulation: a major change covers chassis, engine or both (`partes_grande_mudanca`); engines can also get forced new models. Supply contracts for a future season record the part's level; if it arrives more than 3 points lower, the team can cancel without penalty until week 4. |
+| 2026-12-01 | Editor: Countries and flags – add defunct countries from Wikipedia (with flags), create countries with flags from files, import flags from a folder; new file `database/paises.json`; flag size documented. |

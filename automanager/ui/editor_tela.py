@@ -1307,7 +1307,8 @@ class JanelaEditor(tk.Toplevel):
                          ("Duplicar p/ outro ano...", self.duplicar_ano), ("Validar", self.validar),
                          ("Importar da Wikipedia...", self.importar),
                          ("Buscar imagens...", self.buscar_imagens),
-                         ("Imagens de pasta...", self.imagens_de_pasta)):
+                         ("Imagens de pasta...", self.imagens_de_pasta),
+                         ("Países e bandeiras...", self.paises)):
             w.Botao(barra, txt, cmd, padx=6).pack(side="left", padx=1, pady=2)
         self.status = w.BarraStatus(self)
         self.status.pack(fill="x", side="bottom")
@@ -1522,6 +1523,10 @@ class JanelaEditor(tk.Toplevel):
         for a in self.abas.values():
             a.recarregar(manter=True)
         mostrar_resultado_imagens(self, obtidas, avisos)
+
+    def paises(self):
+        from .paises_tela import DialogoPaises
+        DialogoPaises(self).modal()
 
     def imagens_de_pasta(self):
         if not self.dados:
