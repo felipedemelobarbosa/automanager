@@ -8,6 +8,88 @@
 
 A simple motorsport management game with a Windows 9x-style interface (Python + Tkinter).
 
+## Features
+
+### Game modes
+- **Single player**: one series or several at once (found by year or chosen by hand). Pick an existing team or
+  create your own (name, country, colours, random budget of 0.7–1.2 × the series average). You can run **one team
+  per series** and switch focus on the main screen.
+- **Multiplayer (file-based)**: a commissioner and several players, one week per turn (see below).
+- **Team principal career** (optional, on by default): each season the board sets a target position; your
+  reputation (0–100) rises and falls with results and titles. From week 40 there is a transfer window with open
+  jobs, offers and applications; two bad seasons in a row get you fired (with a job offer in a lower series).
+- Each new game has its own random seed, so careers and seasons differ from game to game. Time passes one week at
+  a time (**Continue**), 52 weeks per season, with the current week and a timeline of races and tests on the main
+  screen.
+
+### Race weekend
+- Play your team's events live (the other series are simulated in the background), or simulate the whole event.
+  You can save in the middle of an event and continue exactly where you stopped.
+- **Sessions**: free practice, qualifying in many formats (timed or by laps, with or without knockout, several
+  parts, split groups, single lap, qualifying race, grid by championship – normal or reversed, combined stages,
+  optional reversed race grid) and the race (laps with a time limit).
+- **Lap model**: car (aero/chassis, engine), driver rating weighted by track characteristics, setup, tyres, fuel,
+  orders, track rubbering, learning, fatigue, weekend form, damage and success ballast. Rain widens the gap between
+  good and bad drivers/cars.
+- **Setup** per component (aero, gearbox, suspension, brakes) with driver feedback (accuracy depends on the
+  driver's setup skill), a setup rating and a hidden per-event shift; the engineer can set it for you.
+- **Orders** (aggression, engine use, car use), automatic strategy on/off and call to the pits in every session to
+  change setup and tyres.
+- **Tyres**: 7 compounds with pace, degradation, warm-up, life and cliff; strategies from 0 to 3 stops, AI teams
+  pick varied plans near the optimum. Optional rules: mandatory stop, refuelling, no tyre changes, two dry
+  compounds, available compounds.
+- **Racing**: dirty air, overtaking driven by track layout and pace, blue flags, persistent damage and repairs,
+  safety car / VSC, engine wear with quota and grid penalties, red flags, big crashes, rain-stopped ovals.
+- **Ovals**: superspeedway drafting/pack racing, intermediate and short ovals, cautions, the "Big One", rolling
+  starts and double-file restarts.
+- **Weather**: dry, light rain, heavy rain – stable but changing during the sessions, by the track's rain chance.
+- **Collective tests**: simulated or played on the event screen, with results in the news and in History.
+
+### Team management
+- **Drivers market**: offers (salary per race, duration, main or test driver, now or next season), answered the
+  following week and competing with AI offers. The driver's asking salary is hidden (only an estimated range is
+  shown). Buy out drivers under contract (release fee), release your own, promote the test driver, sign
+  stand-ins for injured drivers. Drivers move between series by tier.
+- **Contracts** by seasons or by races (drivers, chassis, engines, sponsors), including race-sharing drivers with
+  a list of rounds. Contract totals are shown as you type.
+- **Chassis and engines**: build your own (when the series allows) or buy from suppliers or other teams,
+  exclusive engine deals, mid-season changes with a release fee, optional price negotiation. Teams that sell
+  parts earn what their customers pay. Supplier parts evolve every year, with new models now and then.
+- **Development**: this season's car (points apply immediately) and next season's car (keep the current one with
+  a loss, or start a new project from scratch).
+- **Facilities** improve with paid works and need yearly maintenance, or they wear out; they affect development.
+- **Sponsors** look for teams by car, drivers and results; offers in Market > Sponsors. Prices per car.
+- **Finances**: season forecast, prize money per car, TV money by championship position, inflation, loans with
+  interest and early repayment. Bankruptcy ends the game (AI teams leave the series).
+
+### The world around you
+- **Driver careers**: skills follow an age curve up to a peak and decline afterwards; retirements (and the odd
+  comeback), new drivers from the database, from lower tiers or fictional ones; age limits and preference for
+  young drivers in feeder series.
+- **Injuries and deaths** in big crashes (small chances, set per series).
+- **Regulation changes** announced mid-season: major changes (chassis, engine or both), development freezes or
+  limits, changes in the importance of the car.
+- Track lap times improve over the years; teams and sponsors close and appear, races enter and leave the calendar.
+- **AI teams** plan budgets, develop, hire drivers, choose parts, take loans and promote reserves.
+- **News** for results, champions, transfers, regulations and your team's alerts.
+- **History**: current season of every series, previous seasons, collective tests, regulations and an all-time
+  hall of fame (titles, wins, podiums).
+- **Export to HTML**: a small static website (standings, calendar, results, teams, drivers, your finances, news)
+  that opens in any browser.
+
+### Database and editor
+- Every series is a JSON file under `database/<year>/` – the rules are flexible (points, tyres, pit stops,
+  event format, weather, development, economy, regulations...). Full guide: [docs/GUIA_DATABASE.md](docs/GUIA_DATABASE.md);
+  field reference: [docs/DATABASE.md](docs/DATABASE.md).
+- **Editor** with explained forms, search and filters, name references, automatic IDs, per-field validation and
+  an advanced tree view; new file, duplicate to another year.
+- **Wikipedia importer** for a season page (teams, drivers, chassis, engines, calendar, points, rounds per
+  driver), tested with F1, F2, IndyCar, Formula E and BTCC; attributes estimated from the final standings.
+- **Images**: driver photos, team/chassis/engine logos, tracks and flags (from Wikipedia or a local folder);
+  team colours throughout the game.
+- **Track map**: straights/corners percentages calculated from the circuit map.
+- **Countries and flags**, including defunct countries from Wikipedia and countries you create.
+
 ## Requirements
 
 - Python 3.10 or later, with Tkinter (included on Windows; on Linux: `sudo apt install python3-tk`)
