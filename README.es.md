@@ -25,7 +25,7 @@ python -m unittest discover tests
 El importador de Wikipedia (Editor > Importar de Wikipedia) y la búsqueda de imágenes necesitan acceso a internet.
 El juego en sí solo usa archivos locales.
 
-## Instaladores (.exe, .dmg, .deb)
+## Paquetes (.zip, .dmg, .tar.gz, .deb)
 
 Se generan en GitHub Actions (`.github/workflows/build.yml`), con PyInstaller, en las máquinas Windows, macOS y
 Linux de GitHub:
@@ -33,13 +33,16 @@ Linux de GitHub:
 - Manualmente: pestaña **Actions** > **Build** > **Run workflow**. Al terminar, los archivos quedan en
   **Artifacts**, en la página de la ejecución.
 - Creando una etiqueta `v*` (p. ej.: `v0.1` en Releases > Draft a new release): además, publica una Release con
-  los tres archivos.
+  los archivos.
 
-Las pruebas se ejecutan antes; si fallan, no se genera nada. En el programa instalado, las partidas guardadas, las
-ligas, la configuración, la database editada y las imágenes descargadas quedan en la carpeta del usuario (Windows:
-`%APPDATA%\AutoManager`; macOS: `~/Library/Application Support/AutoManager`; Linux: `~/.local/share/automanager`);
-la database que viene con el juego se copia allí en la 1.ª ejecución (en una versión nueva, solo los archivos
-nuevos). Ejecutando desde el código (`python main.py`), todo sigue en la carpeta del juego. Los programas no están
+Las pruebas se ejecutan antes; si fallan, no se genera nada. El `.zip` (Windows), el `.dmg` (macOS) y el `.tar.gz`
+(Linux) traen una carpeta `AutoManager` con el programa y una carpeta `database` al lado (en macOS, copia la carpeta
+entera, p. ej. a Aplicaciones). Es el modo portátil: la database, las partidas guardadas, las ligas, la configuración
+y las imágenes descargadas quedan en esa carpeta, fácil de encontrar y editar. Si no se puede escribir en ella (p. ej.:
+Program Files) o no tiene la carpeta `database`, y en el `.deb` (instalado en `/opt`), van a la carpeta del usuario
+(Windows: `%APPDATA%\AutoManager`; macOS: `~/Library/Application Support/AutoManager`; Linux:
+`~/.local/share/automanager`). La database que viene con el juego se copia allí en la 1.ª ejecución (en una versión
+nueva, solo los archivos nuevos). Ejecutando desde el código (`python main.py`), todo sigue en la carpeta del juego. Los programas no están
 firmados: Windows (SmartScreen) y macOS (Gatekeeper) muestran un aviso la 1.ª vez (en macOS: clic derecho en la
 app > Abrir). El `.dmg` es para Macs con chip Apple (M1 o más reciente).
 

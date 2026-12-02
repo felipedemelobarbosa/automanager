@@ -6,9 +6,9 @@ import sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Rodando do código-fonte (python main.py), tudo fica na pasta do jogo, como sempre. No programa empacotado
-# (PyInstaller: .exe, .app, .deb), a pasta de instalação é só leitura: os arquivos que vêm com o jogo (lang,
-# database original) são lidos de dentro do pacote, e o que o jogo grava (saves, ligas, config.json, database
-# editada e imagens baixadas) vai para a pasta de dados do usuário.
+# (PyInstaller: .exe, .app, .deb), os arquivos que vêm com o jogo (lang, database original) são lidos de dentro
+# do pacote, e o que o jogo grava (saves, ligas, config.json, database editada e imagens baixadas) vai para a
+# pasta ao lado do programa (modo portátil, ver _pasta_portatil) ou, se não der, para a pasta de dados do usuário.
 EMPACOTADO = bool(getattr(sys, "frozen", False))
 
 
@@ -22,8 +22,33 @@ def _pasta_usuario():
     return os.path.join(base, "automanager")
 
 
+def _pasta_programa():
+    """Pasta onde o usuário vê o programa: a do AutoManager.exe / executável; no macOS, a que contém o .app."""
+    pasta = os.path.dirname(os.path.abspath(sys.executable))
+    if sys.platform == "darwin" and pasta.endswith(os.path.join(".app", "Contents", "MacOS")):
+        pasta = os.path.dirname(os.path.dirname(os.path.dirname(pasta)))
+    return pasta
+
+
+def _pasta_portatil():
+    """Modo portátil: se ao lado do programa há uma pasta "database" (vem no .zip/.tar.gz/.dmg) e dá para gravar
+    ali, tudo (database, saves, ligas, config.json, imagens) fica nessa pasta, fácil de achar e editar. Senão
+    (ex.: instalado em Program Files ou /opt), None: usa a pasta de dados do usuário."""
+    pasta = _pasta_programa()
+    if not os.path.isdir(os.path.join(pasta, "database")):
+        return None
+    teste = os.path.join(pasta, ".automanager_teste_escrita")
+    try:
+        with open(teste, "w"):
+            pass
+        os.remove(teste)
+    except OSError:
+        return None
+    return pasta
+
+
 PASTA_RECURSOS = getattr(sys, "_MEIPASS", RAIZ) if EMPACOTADO else RAIZ
-PASTA_DADOS = _pasta_usuario() if EMPACOTADO else RAIZ
+PASTA_DADOS = (_pasta_portatil() or _pasta_usuario()) if EMPACOTADO else RAIZ
 PASTA_DATABASE = os.path.join(PASTA_DADOS, "database")
 PASTA_SAVES = os.path.join(PASTA_DADOS, "saves")
 

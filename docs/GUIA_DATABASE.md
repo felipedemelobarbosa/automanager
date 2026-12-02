@@ -32,8 +32,9 @@ Technical reference of the file format: [`DATABASE.md`](DATABASE.md).
   How teams are charged and paid: `regras.cobranca_partes` and `regras.patrocinio_por` (section 4, Money).
 - **Several series at once**: series of the same year form one "world" with a shared driver pool. `tier`
   (1 = top) defines the ladder; drivers move between series through the market.
-- **Packaged version** (.exe/.dmg/.deb): the editable database lives in the user's folder
-  (Windows `%APPDATA%\AutoManager`, macOS `~/Library/Application Support/AutoManager`,
+- **Packaged version**: the Windows `.zip`, macOS `.dmg` and Linux `.tar.gz` have a `database` folder next to the
+  program – that is the editable database (portable mode). If that folder can't be written to, and for the `.deb`,
+  it lives in the user's folder (Windows `%APPDATA%\AutoManager`, macOS `~/Library/Application Support/AutoManager`,
   Linux `~/.local/share/automanager`). Running from source, it is the `database/` folder of the game.
 
 ---
@@ -518,3 +519,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-12-01 | Regulation: a major change covers chassis, engine or both (`partes_grande_mudanca`); engines can also get forced new models. Supply contracts for a future season record the part's level; if it arrives more than 3 points lower, the team can cancel without penalty until week 4. |
 | 2026-12-01 | Editor: Countries and flags – add defunct countries from Wikipedia (with flags), create countries with flags from files, import flags from a folder; new file `database/paises.json`; flag size documented. |
 | 2026-12-01 | Prices per car: chassis/engine prices and sponsor amounts are for one car (`regras.precos_por_carro`; older files and saves are divided by the maximum cars per team when opened; sample database converted). New `regras.cobranca_partes` (per car × cars that started, or per team), `regras.patrocinio_por` (team, or one sponsor per car with `contrato.carro`) and `regras.patrocinadores_por_carro` (3). The AI's prize forecast is per car. |
+| 2026-12-02 | Packaged game: the Windows `.zip`, macOS `.dmg` and Linux `.tar.gz` ship the `database` folder next to the program, and the game uses that folder (portable mode) when it can write there; otherwise (and for the `.deb`) the user folder, as before. |
