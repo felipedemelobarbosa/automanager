@@ -195,27 +195,46 @@ docs/CONTROLE.md            what is already defined, done, assumed or pending
 tests/                      automated tests (includes a saved Wikipedia page for the importer)
 docs/DATABASE.md            reference for every database field
 docs/GUIA_DATABASE.md       database editing guide (editor and every option)
+docs/BOT_DISCORD.md         Discord bot step by step
 automanager/
   db.py                     database loading, lookup and validation
   state.py                  game state, team creation, save/load
   routines.py               weekly routines (races, finances, new season)
   mercado.py                drivers (tiers), chassis/engines, sponsors
   desenvolvimento.py        this season's / next season's car, AI
+  estrutura.py              team facilities (works, maintenance, wear)
+  carros.py                 chassis/engine prices and sponsorship per car
+  fornecedores.py           yearly evolution of supplier chassis/engines
+  regulamento.py            regulation changes over the seasons
+  tempo_base.py             track base lap times over the seasons
   campeonato.py             results, standings and history
   carreira.py               skill curve, retirement and new drivers
+  saude.py                  injuries and deaths in big crashes
+  gerencia.py               team principal career (board, reputation, jobs)
   imagens.py                image loading (database/imagens) and import from a local folder
+  cores.py                  team colours
   multiplayer.py            league, passwords, orders files, run week, absence policies
+  caixa_liga.py             multiplayer shared folder and commissioner inbox
+  calendario_liga.py        next season's calendar set by the commissioner
+  bot_discord.py            optional Discord bot for the league
   acoes.py                  management actions (recorded in the player's orders file)
+  exportar_html.py          export the game to a static HTML website
   i18n.py                   languages (translation of everything the interface shows)
   paises.py                 country names (English/Portuguese) and flags
   economia.py               AI budget, loans and bankruptcy
   contratos.py              contracts by seasons or by races
-  editor/                   HTML table reading and Wikipedia importer
+  util.py                   paths, money and time formatting
+  editor/                   Wikipedia importer (season, images, track map, countries)
   ratings.py                driver/chassis/engine ratings from the weighting matrix
-  event/                    event simulation (weather, lap model, sessions)
+  event/                    event simulation (weather, lap model, sessions, event plans, save)
   ui/                       screens (Win9x theme, menu, new game, management, event, market,
-                            development, history, editor)
+                            development, finances, history, career, editor, countries, track map,
+                            multiplayer, league calendar, HTML export)
 tools/gerar_db_exemplo.py   generates the fictional sample series
+tools/analise_*.py          analyses: attributes in a race, seasons, careers
+packaging/build_deb.sh      Linux .deb package (used by the build)
+.github/workflows/build.yml tests + installers (Windows, macOS, Linux)
+requirements-bot.txt        dependencies of the Discord bot
 ```
 
 The two sample series (Fórmula Alfa and Fórmula Beta) are fictional and have different rules:

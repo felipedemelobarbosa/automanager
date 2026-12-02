@@ -8,6 +8,100 @@
 
 Juego de gestión de automovilismo sencillo, con interfaz al estilo Windows 9x (Python + Tkinter).
 
+## Características
+
+### Modos de juego
+- **Individual**: una categoría o varias a la vez (búsqueda automática por año o selección manual). Elige un
+  equipo existente o crea el tuyo (nombre, país, colores, presupuesto sorteado de 0,7 a 1,2 × la media de la
+  categoría). Puedes dirigir **un equipo por categoría** y cambiar el foco en la pantalla principal.
+- **Multijugador (por archivos)**: un comisario y varios jugadores, una semana por turno (ver abajo).
+- **Carrera de director de equipo** (opcional, activada por defecto): cada temporada la directiva fija un objetivo
+  de posición; tu reputación (0–100) sube y baja con los resultados y los títulos. Desde la semana 40 hay una
+  ventana con vacantes, ofertas y candidaturas; dos temporadas malas seguidas llevan al despido (con una vacante
+  en una categoría inferior).
+- Cada partida nueva tiene su propia semilla: carreras y temporadas cambian de una partida a otra. El tiempo avanza
+  una semana cada vez (**Continuar**), 52 semanas por temporada, con la semana actual y una línea de tiempo de
+  carreras y pruebas en la pantalla principal.
+
+### Fin de semana de carrera
+- Juega los eventos de tu equipo en directo (las demás categorías se simulan en segundo plano) o simula el evento
+  entero. Se puede guardar a mitad del evento y continuar exactamente desde el mismo punto.
+- **Sesiones**: entrenamientos libres, clasificación en muchos formatos (por tiempo o vueltas, con o sin
+  eliminación, varias partes, grupos, vuelta única, carrera clasificatoria, parrilla por el campeonato – normal o
+  invertida, etapas combinadas, parrilla invertida opcional en la carrera) y carrera (vueltas con tiempo máximo).
+- **Modelo de vuelta**: coche (aerodinámica/chasis, motor), nota del piloto ponderada por las características del
+  circuito, reglaje, neumáticos, combustible, órdenes, engomado de la pista, aprendizaje, fatiga, forma del fin de
+  semana, daños y lastre de éxito. La lluvia amplía la diferencia entre pilotos/coches buenos y malos.
+- **Reglaje** por componente (aerodinámica, caja de cambios, suspensión, frenos) con comentarios del piloto (la
+  precisión depende de su atributo de reglaje), nota del reglaje y un desplazamiento oculto por evento; el
+  ingeniero puede hacerlo por ti.
+- **Órdenes** (agresividad, uso del motor, uso del coche), estrategia automática sí/no y llamada a boxes en todas
+  las sesiones para cambiar reglaje y neumáticos.
+- **Neumáticos**: 7 compuestos con ritmo, degradación, calentamiento, vida y caída brusca; estrategias de 0 a 3
+  paradas, los equipos de la IA eligen planes variados cerca del óptimo. Reglas opcionales: parada obligatoria,
+  repostaje, sin cambio de neumáticos, dos compuestos de seco, compuestos disponibles.
+- **Carrera**: aire sucio, adelantamientos según el trazado y el ritmo, bandera azul, daños persistentes y
+  reparaciones, safety car / VSC, desgaste del motor con cupo y sanción en parrilla, bandera roja, accidentes
+  graves, óvalo detenido por la lluvia.
+- **Óvalos**: rebufo y pelotón en el superspeedway, óvalos intermedios y cortos, amarillas, el "Big One", salida
+  lanzada y relanzamiento en doble fila.
+- **Clima**: seco, lluvia ligera, lluvia fuerte – estable pero cambiante durante las sesiones, según la
+  probabilidad de lluvia del circuito.
+- **Pruebas colectivas**: simuladas o jugadas en la pantalla del evento, con resultados en las noticias y en el
+  Historial.
+
+### Gestión del equipo
+- **Mercado de pilotos**: ofertas (salario por carrera, duración, titular o de pruebas, ahora o la próxima
+  temporada), respondidas la semana siguiente y compitiendo con las de la IA. La pretensión del piloto está oculta
+  (solo se muestra un rango estimado). Compra pilotos con contrato (cláusula), despide a los tuyos, asciende al
+  piloto de pruebas, ficha sustitutos para lesionados. Los pilotos se mueven entre categorías por el tier.
+- **Contratos** por temporadas o por carreras (pilotos, chasis, motores, patrocinios), incluida la rotación con
+  lista de rondas. El total del contrato se muestra mientras escribes.
+- **Chasis y motores**: constrúyelos (cuando la categoría lo permite) o cómpralos a proveedores o a otros equipos,
+  exclusividad de motor, cambio a mitad de año con cláusula, negociación de precio opcional. Quien vende piezas
+  cobra lo que pagan sus clientes. Las piezas de proveedores evolucionan cada año, con modelos nuevos de vez en
+  cuando.
+- **Desarrollo**: coche de esta temporada (los puntos valen al instante) y de la próxima (mantener el actual con
+  pérdida o empezar un proyecto desde cero).
+- **Instalaciones** que mejoran con obras pagadas y necesitan mantenimiento anual, o se desgastan; afectan al
+  desarrollo.
+- **Patrocinadores** buscan equipos por el coche, los pilotos y los resultados; ofertas en Mercado >
+  Patrocinadores. Precios por coche.
+- **Finanzas**: previsión de la temporada, premios por coche, TV según la posición en el campeonato, inflación,
+  préstamos con intereses y amortización anticipada. La bancarrota termina la partida (los equipos de la IA dejan
+  la categoría).
+
+### El mundo a tu alrededor
+- **Carrera de los pilotos**: las habilidades siguen una curva de edad hasta el pico y bajan después; retiradas (y
+  algún regreso), pilotos nuevos de la database, de tiers inferiores o ficticios; límite de edad y preferencia por
+  jóvenes en las categorías de formación.
+- **Lesiones y muertes** en accidentes graves (probabilidades pequeñas, definidas por categoría).
+- **Cambios de reglamento** anunciados a mitad de temporada: grandes cambios (chasis, motor o ambos), congelación o
+  límite del desarrollo, cambios en la importancia del coche.
+- Los tiempos de vuelta de los circuitos mejoran con los años; equipos y patrocinadores cierran y aparecen,
+  carreras entran y salen del calendario.
+- **Equipos de la IA** planifican el presupuesto, desarrollan, fichan pilotos, eligen piezas, piden préstamos y
+  ascienden reservas.
+- **Noticias** de resultados, campeones, fichajes, reglamento y avisos de tu equipo.
+- **Historial**: temporada actual de todas las categorías, temporadas anteriores, pruebas colectivas, reglamento y
+  salón de la fama de todas las temporadas (títulos, victorias, podios).
+- **Exportar a HTML**: un pequeño sitio estático (clasificación, calendario, resultados, equipos, pilotos, tus
+  finanzas, noticias) que se abre en cualquier navegador.
+
+### Database y editor
+- Cada categoría es un archivo JSON en `database/<año>/` – las reglas son flexibles (puntuación, neumáticos, pit
+  stops, formato del evento, clima, desarrollo, economía, reglamento...). Guía completa:
+  [docs/GUIA_DATABASE.md](docs/GUIA_DATABASE.md); referencia de campos: [docs/DATABASE.md](docs/DATABASE.md).
+- **Editor** con formularios explicados, búsqueda y filtros, referencias por nombre, IDs automáticos, validación
+  por campo y árbol en modo avanzado; archivo nuevo, duplicar para otro año.
+- **Importador de Wikipedia** desde la página de la temporada (equipos, pilotos, chasis, motores, calendario,
+  puntuación, rondas de cada piloto), probado con F1, F2, IndyCar, Fórmula E y BTCC; atributos estimados por la
+  clasificación final.
+- **Imágenes**: fotos de pilotos, logotipos de equipos/chasis/motores, circuitos y banderas (de Wikipedia o de una
+  carpeta local); colores de los equipos en todo el juego.
+- **Mapa del circuito**: porcentajes de rectas y curvas calculados a partir del mapa.
+- **Países y banderas**, incluidos países extintos de Wikipedia y países creados por ti.
+
 ## Requisitos
 
 - Python 3.10 o superior, con Tkinter (en Windows ya viene incluido; en Linux: `sudo apt install python3-tk`)
@@ -114,27 +208,46 @@ docs/CONTROLE.md            lo que ya está definido, hecho, supuesto o pendient
 tests/                      pruebas automáticas (incluye una página de Wikipedia guardada para el importador)
 docs/DATABASE.md            referencia de todos los campos de la database
 docs/GUIA_DATABASE.md       guía de edición de la database (editor y todas las opciones)
+docs/BOT_DISCORD.md         bot de Discord paso a paso
 automanager/
   db.py                     lectura, búsqueda y validación de la database
   state.py                  estado del juego, creación de equipo, guardar/cargar
   routines.py               rutinas semanales (carreras, finanzas, nueva temporada)
   mercado.py                pilotos (tiers), chasis/motores, patrocinadores
   desenvolvimento.py        coche de esta temporada / de la próxima, IA
+  estrutura.py              instalaciones de los equipos (obras, mantenimiento, desgaste)
+  carros.py                 precios de chasis/motor y patrocinios por coche
+  fornecedores.py           evolución anual de chasis/motores de proveedores
+  regulamento.py            cambios de reglamento a lo largo de las temporadas
+  tempo_base.py             tiempo base de los circuitos a lo largo de las temporadas
   campeonato.py             resultados, clasificación e historial
   carreira.py               curva de habilidades, retirada y nuevos pilotos
+  saude.py                  lesiones y fallecimientos en accidentes graves
+  gerencia.py               carrera de director de equipo (directiva, reputación, vacantes)
   imagens.py                lectura de imágenes (database/imagens) e importación desde carpeta local
+  cores.py                  colores de los equipos
   multiplayer.py            liga, contraseñas, archivos de órdenes, jugar semana, políticas de ausencia
+  caixa_liga.py             carpeta compartida y bandeja de entrada del comisario
+  calendario_liga.py        calendario de la próxima temporada definido por el comisario
+  bot_discord.py            bot de Discord de la liga (opcional)
   acoes.py                  acciones de gestión (guardadas en el archivo de órdenes del jugador)
+  exportar_html.py          exportación del juego a un sitio HTML estático
   i18n.py                   idiomas (traducción de todo lo que muestra la interfaz)
   paises.py                 nombres de países (inglés/portugués) y banderas
   economia.py               presupuesto de la IA, préstamos y bancarrota
   contratos.py              contratos por temporadas o por carreras
-  editor/                   lectura de tablas HTML e importador de Wikipedia
+  util.py                   rutas, formato de dinero y de tiempo
+  editor/                   importador de Wikipedia (temporada, imágenes, mapa del circuito, países)
   ratings.py                notas de piloto/chasis/motor según la matriz de ponderación
-  event/                    simulación del evento (clima, modelo de vuelta, sesiones)
+  event/                    simulación del evento (clima, modelo de vuelta, sesiones, planes, guardar)
   ui/                       pantallas (tema Win9x, menú, nuevo juego, gestión, evento, mercado,
-                            desarrollo, historial, editor)
+                            desarrollo, finanzas, historial, carrera, editor, países, mapa del circuito,
+                            multijugador, calendario de la liga, exportar HTML)
 tools/gerar_db_exemplo.py   genera las categorías ficticias de ejemplo
+tools/analise_*.py          análisis: atributos en carrera, temporadas, carreras
+packaging/build_deb.sh      paquete .deb de Linux (usado en el build)
+.github/workflows/build.yml pruebas + instaladores (Windows, macOS, Linux)
+requirements-bot.txt        dependencias del bot de Discord
 ```
 
 Las dos categorías de ejemplo (Fórmula Alfa y Fórmula Beta) son ficticias y tienen reglas distintas:
