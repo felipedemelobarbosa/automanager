@@ -107,7 +107,7 @@ python -m unittest discover tests
 The Wikipedia importer (Editor > Import from Wikipedia) and the image search need internet access.
 The game itself only uses local files.
 
-## Installers (.exe, .dmg, .deb)
+## Packages (.zip, .dmg, .tar.gz, .deb)
 
 Built on GitHub Actions (`.github/workflows/build.yml`) with PyInstaller, on GitHub's Windows, macOS and Linux
 machines:
@@ -115,12 +115,15 @@ machines:
 - Manually: **Actions** tab > **Build** > **Run workflow**. When it finishes, the files are under **Artifacts** on
   the run's page.
 - By creating a `v*` tag (e.g. `v0.1` in Releases > Draft a new release): this also publishes a Release with the
-  three files.
+  files.
 
-The tests run first; if they fail, nothing is built. In the installed program, saved games, leagues, settings, the
-edited database and downloaded images are kept in the user folder (Windows: `%APPDATA%\AutoManager`; macOS:
-`~/Library/Application Support/AutoManager`; Linux: `~/.local/share/automanager`); the database that ships with the
-game is copied there on first run (on a new version, only the new files). When running from source
+The tests run first; if they fail, nothing is built. The Windows `.zip`, the macOS `.dmg` and the Linux `.tar.gz`
+contain an `AutoManager` folder with the program and a `database` folder next to it (on macOS, copy the whole folder,
+e.g. to Applications). This is portable mode: the database, saved games, leagues, settings and downloaded images
+are all kept in that folder, easy to find and edit. If that folder can't be written to (e.g. Program Files) or has
+no `database` folder, and for the `.deb` (installed in `/opt`), they go to the user folder instead (Windows:
+`%APPDATA%\AutoManager`; macOS: `~/Library/Application Support/AutoManager`; Linux: `~/.local/share/automanager`).
+The database that ships with the game is copied there on first run (on a new version, only the new files). When running from source
 (`python main.py`), everything stays in the game folder. The programs are not signed: Windows (SmartScreen) and
 macOS (Gatekeeper) show a warning the first time (on macOS: right-click the app > Open). The `.dmg` is for Macs with
 Apple silicon (M1 or newer).
