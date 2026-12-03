@@ -234,9 +234,10 @@ def validar_por_carro(d):
     erros = []
     cat = d["categoria"]
     regras = cat.get("regras") or {}
-    if regras.get("cobranca_partes", "por_carro") not in ("por_carro", "por_equipe"):
+    # vazio (null, gravado pelo editor quando a escolha fica em branco) = o padrão
+    if (regras.get("cobranca_partes") or "por_carro") not in ("por_carro", "por_equipe"):
         erros.append("categoria.regras: 'cobranca_partes' deve ser 'por_carro' ou 'por_equipe'")
-    if regras.get("patrocinio_por", "equipe") not in ("equipe", "carro"):
+    if (regras.get("patrocinio_por") or "equipe") not in ("equipe", "carro"):
         erros.append("categoria.regras: 'patrocinio_por' deve ser 'equipe' ou 'carro'")
     lim = regras.get("patrocinadores_por_carro")
     if lim is not None and (not isinstance(lim, int) or isinstance(lim, bool) or lim < 1):

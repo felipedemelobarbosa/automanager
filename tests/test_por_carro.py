@@ -225,6 +225,10 @@ class TestValidacao(unittest.TestCase):
         d = db.carregar_arquivo(caminho)
         self.assertEqual(db.validar_por_carro(d), [])
         r = d["categoria"]["regras"]
+        r.update(cobranca_partes=None, patrocinio_por=None, patrocinadores_por_carro=None)   # editor: em branco
+        self.assertEqual(db.validar_por_carro(d), [])
+        self.assertTrue(carros.cobranca_por_carro(d["categoria"]))
+        self.assertFalse(carros.patrocinio_por_carro(d["categoria"]))
         r.update(cobranca_partes="x", patrocinio_por="y", patrocinadores_por_carro=0)
         self.assertEqual(len(db.validar_por_carro(d)), 3)
         r.update(cobranca_partes="por_equipe", patrocinio_por="carro", patrocinadores_por_carro=1)

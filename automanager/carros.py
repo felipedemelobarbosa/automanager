@@ -31,12 +31,12 @@ def maximo(categoria):
 
 
 def cobranca_por_carro(categoria):
-    return (categoria.get("regras") or {}).get("cobranca_partes", "por_carro") != "por_equipe"
+    return ((categoria.get("regras") or {}).get("cobranca_partes") or "por_carro") != "por_equipe"
 
 
 def patrocinio_por_carro(categoria):
     """Modo B: cada patrocinador é de um carro."""
-    return (categoria.get("regras") or {}).get("patrocinio_por", "equipe") == "carro"
+    return ((categoria.get("regras") or {}).get("patrocinio_por") or "equipe") == "carro"
 
 
 def limite_por_carro(categoria):
