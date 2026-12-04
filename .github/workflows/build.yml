@@ -47,8 +47,14 @@ jobs:
           python-version: "3.12"
       - name: Dependências
         run: pip install pyinstaller pillow
+      # Versão nos nomes dos pacotes: a da tag (v0.18 → 0.18); execução manual: automanager.VERSAO.
       - name: Versão
-        run: echo "VERSAO=$(python -c 'import automanager; print(automanager.VERSAO)')" >> "$GITHUB_ENV"
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSAO=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSAO=$(python -c 'import automanager; print(automanager.VERSAO)')" >> "$GITHUB_ENV"
+          fi
 
       # Windows: .zip com a pasta AutoManager/ = AutoManager.exe + database/ (editável, ao lado do .exe).
       - name: Windows (.zip)
