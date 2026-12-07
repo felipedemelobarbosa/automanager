@@ -32,8 +32,6 @@ jobs:
         include:
           - os: windows-latest
             alvo: exe
-          - os: macos-latest
-            alvo: dmg
           - os: ubuntu-22.04
             alvo: deb
     runs-on: ${{ matrix.os }}
@@ -67,19 +65,7 @@ jobs:
           cp -r database pacote/AutoManager/
           (cd pacote && 7z a -tzip "../saida/AutoManager-${VERSAO}-windows.zip" AutoManager)
 
-      # macOS: o .dmg mostra a pasta AutoManager/ = AutoManager.app + database/ (arrastar a pasta inteira).
-      - name: macOS (.dmg)
-        if: matrix.alvo == 'dmg'
-        run: |
-          pyinstaller --noconfirm --windowed --name AutoManager \
-            --add-data "database:database" --add-data "lang:lang" main.py
-          mkdir -p pacote/AutoManager saida
-          cp -R dist/AutoManager.app pacote/AutoManager/
-          cp -R database pacote/AutoManager/
-          hdiutil create -volname AutoManager -srcfolder pacote -ov -format UDZO \
-            "saida/AutoManager-${VERSAO}-macos.dmg"
-
-      # Linux: .tar.gz portátil (pasta AutoManager/ com o programa + database/) e o instalador .deb.
+       # Linux: .tar.gz portátil (pasta AutoManager/ com o programa + database/) e o instalador .deb.
       - name: Linux (.tar.gz e .deb)
         if: matrix.alvo == 'deb'
         run: |
