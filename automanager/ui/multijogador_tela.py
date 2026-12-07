@@ -116,7 +116,9 @@ class TelaCriarLiga(tk.Frame):
 
 
 class DialogoJogador(w.Dialogo):
-    def __init__(self, master, st, usadas):
+    """so_nova: liga em andamento – o jogador novo sempre cria uma equipe nova."""
+
+    def __init__(self, master, st, usadas, so_nova=False):
         super().__init__(master, "Jogador", 560, 350)
         self.st = st
         f = self.corpo
@@ -152,6 +154,12 @@ class DialogoJogador(w.Dialogo):
         self.usadas = usadas
         self.cb_cat.current(0)
         self._equipes()
+        if so_nova:
+            self.v_tipo.set("nova")
+            self._tipo()
+            for wd in g.winfo_children():
+                if isinstance(wd, ttk.Radiobutton) and str(wd.cget("value")) == "existente":
+                    wd.configure(state="disabled")
         w.Botao(self.rodape, "Cancelar", self.cancelar, largura=10).pack(side="right", padx=2)
         w.Botao(self.rodape, "OK", self.ok, largura=10).pack(side="right", padx=2)
 
@@ -221,6 +229,7 @@ class TelaComissario(tk.Frame):
         w.Botao(b, "Pular jogador (IA nesta semana)", self.pular, padx=6).pack(side="left", padx=4)
         w.Botao(b, "Exportar arquivo para os jogadores...", self.exportar, padx=6).pack(side="left")
         w.Botao(b, "Exportar para HTML...", self.exportar_html, padx=6).pack(side="left", padx=4)
+        w.Botao(b, "Equipes e jogadores...", self.equipes_liga, padx=6).pack(side="left")
         self.b_tecnicos = w.Botao(b, "Mudanças de diretor de equipe...", self.tecnicos, padx=6)
         if st.get("carreira_tecnico"):
             self.b_tecnicos.pack(side="left")
@@ -284,6 +293,7 @@ class TelaComissario(tk.Frame):
         arq.add_separator()
         arq.add_command(label="Política para ordens ausentes...", command=self.politica)
         arq.add_command(label="Calendário da próxima temporada...", command=self.calendario_proximo)
+        arq.add_command(label="Equipes e jogadores...", command=self.equipes_liga)
         arq.add_separator()
         arq.add_command(label="Fechar liga", command=app.fechar_jogo)
         mb.add_cascade(label="Arquivo", menu=arq, underline=0)
@@ -353,6 +363,11 @@ class TelaComissario(tk.Frame):
             self.lb.insert("end", f"[{n['ano']} S{n['semana']:02d}] {nome_cat + ': ' if nome_cat else ''}{n['texto']}")
             if n.get("tipo") == "usuario":
                 self.lb.itemconfigure("end", fg="#a00000")
+
+    def equipes_liga(self):
+        JanelaEquipesLiga(self, self.st).modal()
+        self.salvar()
+        self.atualizar()
 
     def tecnicos(self):
         DialogoAprovacoes(self, self.st).modal()
@@ -923,3 +938,119 @@ class DialogoAprovacoes(w.Dialogo):
             return
         self.g.aprovar(self.st, int(sel[0]), sim)
         self._carregar()
+
+
+# ===================================================================== equipes e jogadores (liga em andamento)
+class JanelaEquipesLiga(w.Dialogo):
+    """Comissário: adicionar jogador (equipe nova), encerrar equipe (de jogador ou da IA), incluir equipe da IA.
+    Encerrar e incluir valem ao rodar a próxima semana."""
+
+    def __init__(self, master, st):
+        super().__init__(master, "Equipes e jogadores", 700, 480)
+        self.st = st
+        f = self.corpo
+        w.BarraTitulo(f, "Equipes e jogadores da liga").pack(fill="x")
+        topo = tk.Frame(f)
+        topo.pack(fill="x", pady=4)
+        tk.Label(topo, text="Categoria:").pack(side="left")
+        self.cats = list(st["categorias"])
+        self.cb_cat = ttk.Combobox(topo, state="readonly", width=28,
+                                   values=[st["categorias"][c]["categoria"]["nome"] for c in self.cats])
+        self.cb_cat.pack(side="left", padx=4)
+        self.cb_cat.current(0)
+        self.cb_cat.bind("<<ComboboxSelected>>", lambda e: self.carregar())
+        fr, self.tv = w.tabela(f, [("eq", "Equipe"), ("cmd", "Comando"), ("mud", "Mudança na próxima semana")], 12,
+                               {"eq": 200, "cmd": 180, "mud": 240}, estica={"mud"}, cores=True)
+        fr.pack(fill="both", expand=True)
+        b = tk.Frame(f)
+        b.pack(fill="x", pady=4)
+        w.Botao(b, "Adicionar jogador (equipe nova)...", self.adicionar, padx=6).pack(side="left")
+        w.Botao(b, "Encerrar equipe", self.encerrar, padx=6).pack(side="left", padx=4)
+        w.Botao(b, "Incluir equipe (IA)", self.incluir, padx=6).pack(side="left")
+        w.Botao(b, "Cancelar mudança", self.cancelar_mudanca, padx=6).pack(side="left", padx=4)
+        tk.Label(f, text="Encerrar: a equipe sai da liga; pilotos, patrocinadores e peças ficam livres sem multa, os "
+                         "clientes do chassis/motor dela podem fechar outro contrato sem multa e os pontos ficam na "
+                         "temporada. O jogador dela fica fora da liga.\nIncluir: uma equipe que não está correndo "
+                         "entra conduzida pela IA.\nEncerrar e incluir valem ao rodar a próxima semana. O jogador "
+                         "novo cria a equipe nas primeiras ordens e corre quando tiver o mínimo de pilotos e "
+                         "chassis/motor.", fg=w.CINZA_ESCURO, wraplength=670, justify="left", anchor="w"
+                 ).pack(fill="x")
+        w.Botao(self.rodape, "Fechar", self.destroy, largura=10).pack(side="right")
+        self.carregar()
+
+    def _cid(self):
+        return self.cats[self.cb_cat.current()]
+
+    def carregar(self):
+        st, cid = self.st, self._cid()
+        js = st["multiplayer"]["jogadores"]
+        self.tv.delete(*self.tv.get_children())
+        for eq in sorted(st["categorias"][cid]["equipes"].values(), key=lambda e: (not e.get("ativa"), e["nome"])):
+            jid = mp.jogador_da_equipe(st, cid, eq["id"])
+            if eq.get("ativa"):
+                cmd = f"Jogador: {js[jid]['nome']}" if jid else "IA"
+            else:
+                cmd = "Fora da liga"
+            p = mp.pendente_da_equipe(st, cid, eq["id"])
+            mud = ("Sai da liga" if p["tipo"] == "encerrar" else "Entra (IA)") if p else ""
+            self.tv.insert("", "end", iid=eq["id"], image=w.chip_equipe(eq, eq.get("nacionalidade")),
+                           values=(eq["nome"], cmd, mud), tags=() if eq.get("ativa") else ("cinza",))
+        for k, j in js.items():                      # jogadores novos que ainda não criaram a equipe
+            if j["categoria"] == cid and not j.get("equipe") and not j.get("eliminado"):
+                self.tv.insert("", "end", iid=f"novo:{k}", values=("(equipe nova – o jogador cria)",
+                                                                   f"Jogador: {j['nome']}", ""))
+
+    def _sel(self):
+        sel = self.tv.selection()
+        if not sel or sel[0].startswith("novo:"):
+            messagebox.showinfo("Equipes e jogadores", "Selecione uma equipe.", parent=self)
+            return None
+        return sel[0]
+
+    def adicionar(self):
+        r = DialogoJogador(self, self.st, set(), so_nova=True).modal()
+        if not r:
+            return
+        try:
+            mp.adicionar_jogador(self.st, r["nome"], r["senha"], r["categoria"])
+        except mp.ErroLiga as e:
+            messagebox.showwarning("Adicionar jogador", str(e), parent=self)
+            return
+        messagebox.showinfo("Adicionar jogador", "Jogador adicionado. Exporte o arquivo da liga para ele (ou use a "
+                                                 "pasta compartilhada): ele entra com a senha e cria a equipe nas "
+                                                 "primeiras ordens.", parent=self)
+        self.carregar()
+
+    def encerrar(self):
+        eid = self._sel()
+        if not eid:
+            return
+        cid = self._cid()
+        eq = self.st["categorias"][cid]["equipes"][eid]
+        jid = mp.jogador_da_equipe(self.st, cid, eid)
+        if jid:
+            msg = f"Encerrar a {eq['nome']} ao rodar a próxima semana? {self.st['multiplayer']['jogadores'][jid]['nome']} " \
+                  f"fica fora da liga."
+        else:
+            msg = f"Encerrar a {eq['nome']} ao rodar a próxima semana?"
+        if not messagebox.askyesno("Encerrar equipe", msg, parent=self):
+            return
+        erro = mp.encerrar_equipe(self.st, cid, eid)
+        if erro:
+            messagebox.showwarning("Encerrar equipe", erro, parent=self)
+        self.carregar()
+
+    def incluir(self):
+        eid = self._sel()
+        if not eid:
+            return
+        erro = mp.incluir_equipe(self.st, self._cid(), eid)
+        if erro:
+            messagebox.showwarning("Incluir equipe", erro, parent=self)
+        self.carregar()
+
+    def cancelar_mudanca(self):
+        eid = self._sel()
+        if eid:
+            mp.cancelar_pendente(self.st, self._cid(), eid)
+            self.carregar()

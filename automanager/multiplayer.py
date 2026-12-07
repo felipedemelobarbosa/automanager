@@ -14,11 +14,21 @@ Política para quem não mandou o arquivo (escolhida na criação da liga, pode 
   "repetir"  repete o desenvolvimento e o plano de evento das últimas ordens (sem novas ações de mercado);
   "bloquear" a semana só roda com todos os arquivos (ou se o comissário pular o jogador: IA nesta semana).
 
+Com a liga em andamento o comissário pode (Arquivo > Equipes e jogadores):
+  - adicionar um jogador, sempre com uma equipe nova (ele cria nas primeiras ordens; corre quando tiver o mínimo
+    de pilotos e chassis/motor);
+  - encerrar uma equipe (de jogador ou da IA): ela sai da liga, os pilotos, patrocinadores e peças ficam livres
+    sem multa, os clientes do chassis/motor dela perdem o fornecimento (sem multa) e os pontos ficam na temporada;
+    o jogador fica fora da liga (as outras equipes da conta dele continuam);
+  - incluir uma equipe que não está correndo, conduzida pela IA.
+  Encerrar e incluir valem ao rodar a próxima semana (lista "pendentes", que o comissário pode cancelar).
+
 st["multiplayer"] = {
   "id", "nome", "politica", "papel": "comissario"|"jogador", "criada_em",
   "jogadores": {jid: {"nome", "categoria", "equipe", "sal", "verificador", "chave"*, "eliminado"?}},
   "recebidas"*: {jid: ordens}, "ultimas"*: {jid: ordens}, "ultimo_plano"*: {jid: planos},
   "pular": [jid], "ia_nesta_semana": [jid], "planos_semana"*: {jid: planos}, "historico": [...],
+  "pendentes": [{"tipo": "encerrar"|"incluir", "categoria", "equipe"}],
   "sessao" (só no modo jogador, em memória): {"jogador", "acoes", "planos", "_chave"}}
   (* só no arquivo do comissário)
 """
@@ -259,6 +269,201 @@ def _criar_liga(st, nome, jogadores, politica, todos_livres=False):
         state.noticia(st, f"{j['nome']} assume o comando da {eq['nome']} na liga {nome.strip()}.", j["categoria"],
                       "usuario", equipe=j["equipe"])
     return st["multiplayer"]
+
+
+# ---------------------------------------------------------------- mudanças com a liga em andamento
+def adicionar_jogador(st, nome, senha, cid):
+    """Jogador novo com a liga em andamento: sempre com uma equipe nova, que ele cria nas primeiras ordens (como
+    na criação da liga). O mesmo nome de um jogador da liga soma uma equipe à conta dele (mesma senha, uma equipe
+    por categoria). Retorna o id do jogador."""
+    mp = st["multiplayer"]
+    js = mp["jogadores"]
+    nome = (nome or "").strip()
+    if not nome or not senha:
+        raise ErroLiga("Cada jogador precisa de nome e senha.")
+    if cid not in st["categorias"]:
+        raise ErroLiga(f"Categoria inválida para {nome}.")
+    base = next((k for k, j in js.items() if (j.get("conta") or k) == k and j["nome"].lower() == nome.lower()), None)
+    if base:
+        b = js[base]
+        if not hmac.compare_digest(_derivar(senha, b["sal"]), b["chave"]):
+            raise ErroLiga(f"{nome}: use a mesma senha em todas as equipes do jogador.")
+        if any(x["categoria"] == cid for k, x in js.items() if (x.get("conta") or k) == base and not x.get("eliminado")):
+            raise ErroLiga(f"{nome}: no máximo uma equipe por categoria.")
+    jid, n = _slug(nome), 1
+    while jid in js:
+        n += 1
+        jid = f"{_slug(nome)}{n}"
+    if base:
+        b = js[base]
+        js[jid] = {"nome": b["nome"], "conta": base, "categoria": cid, "equipe": None,
+                   **{k: b[k] for k in ("sal", "chave", "verificador")}}
+    else:
+        sal = secrets.token_hex(16)
+        chave = _derivar(senha, sal)
+        js[jid] = {"nome": nome, "conta": jid, "categoria": cid, "equipe": None, "sal": sal, "chave": chave,
+                   "verificador": _verificador(chave)}
+    js[jid]["entrou"] = {"ano": st["ano"], "semana": st["semana"]}
+    state.noticia(st, f"{js[jid]['nome']} entra na liga {mp['nome']} com uma equipe nova na "
+                      f"{st['categorias'][cid]['categoria']['nome']}.", cid, "usuario")
+    return jid
+
+
+def jogador_da_equipe(st, cid, eid):
+    """jid do jogador que comanda a equipe (None = IA)."""
+    return next((k for k, j in st["multiplayer"]["jogadores"].items()
+                 if not j.get("eliminado") and j["categoria"] == cid and j.get("equipe") == eid), None)
+
+
+def pendentes(st):
+    """Mudanças marcadas pelo comissário que valem ao rodar a próxima semana: [{tipo, categoria, equipe}]."""
+    return st["multiplayer"].setdefault("pendentes", [])
+
+
+def pendente_da_equipe(st, cid, eid):
+    return next((p for p in pendentes(st) if p["categoria"] == cid and p["equipe"] == eid), None)
+
+
+def encerrar_equipe(st, cid, eid):
+    """Marca a equipe (de jogador ou da IA) para sair da liga ao rodar a próxima semana. None ou o erro."""
+    eq = st["categorias"].get(cid, {}).get("equipes", {}).get(eid)
+    if not eq or not eq.get("ativa"):
+        return "A equipe não está na liga."
+    if pendente_da_equipe(st, cid, eid):
+        return "Já há uma mudança marcada para esta equipe."
+    pendentes(st).append({"tipo": "encerrar", "categoria": cid, "equipe": eid})
+    return None
+
+
+def equipes_para_incluir(st, cid):
+    """Equipes da categoria que não estão correndo (inativas, que saíram da liga ou da database que não começou)."""
+    return [e for e in st["categorias"][cid]["equipes"].values() if not e.get("ativa")]
+
+
+def incluir_equipe(st, cid, eid):
+    """Marca uma equipe que não está correndo para entrar na liga, conduzida pela IA, ao rodar a próxima semana."""
+    eq = st["categorias"].get(cid, {}).get("equipes", {}).get(eid)
+    if not eq or eq.get("ativa"):
+        return "A equipe já está na liga."
+    if pendente_da_equipe(st, cid, eid):
+        return "Já há uma mudança marcada para esta equipe."
+    pendentes(st).append({"tipo": "incluir", "categoria": cid, "equipe": eid})
+    return None
+
+
+def cancelar_pendente(st, cid, eid):
+    p = pendente_da_equipe(st, cid, eid)
+    if p:
+        pendentes(st).remove(p)
+
+
+def _saindo(st):
+    """jids cujas equipes saem da liga ao rodar esta semana (não precisam mandar ordens)."""
+    out = set()
+    for p in pendentes(st):
+        if p["tipo"] == "encerrar":
+            jid = jogador_da_equipe(st, p["categoria"], p["equipe"])
+            if jid:
+                out.add(jid)
+    return out
+
+
+def _aplicar_pendentes(st):
+    mp = st["multiplayer"]
+    for p in list(pendentes(st)):
+        if p["tipo"] == "encerrar":
+            _encerrar_agora(st, p["categoria"], p["equipe"])
+        else:
+            rng = random.Random(f"{mp.get('id')}|{st['ano']}|{st['semana']}|{p['categoria']}|{p['equipe']}")
+            _incluir_agora(st, p["categoria"], p["equipe"], rng)
+    mp["pendentes"] = []
+
+
+def _dono(st, cid, parte, info):
+    """Equipe que faz a peça contratada em `info` (chassis/motor de outra equipe) ou None."""
+    c = st["categorias"][cid]
+    ent = (c["chassis"] if parte == "chassis" else c["motores"]).get((info or {}).get("id")) or {}
+    if parte == "chassis":
+        return ent.get("equipe")
+    fab = ent.get("fabricante") or {}
+    return fab.get("equipe") if fab.get("tipo") == "equipe" else None
+
+
+def _encerrar_agora(st, cid, eid):
+    """A equipe sai da liga: pilotos, patrocinadores e peças compradas ficam livres (sem multa); quem comprava o
+    chassis/motor dela perde o fornecimento e pode fechar outro sem multa. Os pontos ficam na temporada."""
+    c = st["categorias"][cid]
+    eq = c["equipes"].get(eid)
+    if not eq or not eq.get("ativa"):
+        return
+    mp = st["multiplayer"]
+    jid = jogador_da_equipe(st, cid, eid)
+    eq["ativa"] = False
+    eq["fora_da_liga"] = True                      # não volta sozinha (só se o comissário incluir de novo)
+    for parte in ("chassis", "motor"):
+        info = eq.get(parte) or {}
+        if info.get("origem") not in (None, "proprio"):
+            eq[parte] = None
+        eq.pop(f"{parte}_futuro", None)
+    eq.pop("projeto", None)
+    for p in st["pilotos"].values():
+        for k in ("contrato", "contrato_futuro"):
+            ct = p.get(k)
+            if ct and ct.get("categoria") == cid and ct.get("equipe") == eid:
+                p[k] = None
+                p["categoria_atual"] = cid
+    for pat in c["patrocinadores"].values():
+        for k in ("contrato", "contrato_futuro"):
+            if (pat.get(k) or {}).get("equipe") == eid:
+                pat[k] = None
+    for o in list(st.get("ofertas_patrocinio") or []):
+        if o.get("categoria") == cid and o.get("equipe") == eid:
+            st["ofertas_patrocinio"].remove(o)
+            c["patrocinadores"].get(o["patrocinador"], {}).pop("oferta_pendente", None)
+    for chave, pr in list((st.get("propostas_usuario") or {}).items()):
+        if pr.get("categoria") == cid and pr.get("equipe") == eid:
+            del st["propostas_usuario"][chave]
+    for chave, pr in list((st.get("propostas_partes") or {}).items()):
+        if pr.get("categoria") == cid and pr.get("equipe") == eid:
+            del st["propostas_partes"][chave]
+    for outra in c["equipes"].values():              # clientes perdem o fornecimento, sem multa
+        if outra["id"] == eid:
+            continue
+        for parte in ("chassis", "motor"):
+            for chave in (parte, f"{parte}_futuro"):
+                info = outra.get(chave)
+                if info and info.get("origem") not in (None, "proprio") and _dono(st, cid, parte, info) == eid:
+                    if chave == parte:
+                        outra[parte] = None
+                    else:
+                        outra.pop(chave)
+                    if outra.get("ativa"):
+                        state.noticia(st, f"{outra['nome']} perde o fornecimento de {parte} da {eq['nome']}, que "
+                                          f"saiu da liga: pode fechar outro contrato sem multa.", cid,
+                                      "usuario" if state.eh_humana(st, cid, outra["id"]) else "contrato",
+                                      equipe=outra["id"])
+    if jid:
+        j = mp["jogadores"][jid]
+        j["eliminado"] = {"motivo": "equipe_encerrada", "ano": st["ano"], "semana": st["semana"]}
+        mp.get("recebidas", {}).pop(jid, None)
+        if jid in mp.get("pular", []):
+            mp["pular"].remove(jid)
+        state.noticia(st, f"A {eq['nome']} de {j['nome']} sai da liga {mp['nome']}: a equipe é encerrada e os "
+                          f"pilotos e patrocinadores ficam livres.", cid, "usuario", equipe=eid)
+    else:
+        state.noticia(st, f"A {eq['nome']} sai da liga {mp['nome']}: a equipe é encerrada e os pilotos e "
+                          f"patrocinadores ficam livres.", cid, "equipe")
+
+
+def _incluir_agora(st, cid, eid, rng):
+    """A equipe entra na liga conduzida pela IA (caixa novo; carro próprio sem cadastro é construído do zero)."""
+    eq = st["categorias"][cid]["equipes"].get(eid)
+    if not eq or eq.get("ativa"):
+        return
+    eq.pop("fora_da_liga", None)
+    eq.pop("falida_em", None)
+    from .routines import _ativar_equipe
+    _ativar_equipe(st, cid, eq, rng)
 
 
 def jogadores_ativos(st):
@@ -617,6 +822,8 @@ def situacao(st):
         eq = st["categorias"][j["categoria"]]["equipes"].get(j["equipe"]) or {"nome": "(equipe nova – o jogador cria)"}
         if j.get("eliminado"):
             est = "fora da liga"
+        elif jid in _saindo(st):
+            est = "sai da liga ao rodar a semana"
         elif jid in mp.get("recebidas", {}):
             est = "ordens recebidas"
         elif jid in mp.get("pular", []):
@@ -629,7 +836,8 @@ def situacao(st):
 
 def faltando(st):
     mp = st["multiplayer"]
-    return [jid for jid in jogadores_ativos(st) if jid not in mp.get("recebidas", {})]
+    saindo = _saindo(st)
+    return [jid for jid in jogadores_ativos(st) if jid not in mp.get("recebidas", {}) and jid not in saindo]
 
 
 def pular(st, jid):
@@ -705,6 +913,7 @@ def _curtas_para_corrida(st, ordens, ia):
     if not any(mercado.minimo_pilotos(st, cid) and mercado.corridas_da_semana(st, cid) for cid in st["categorias"]):
         return []
     cp = copy.deepcopy(st)
+    _aplicar_pendentes(cp)                          # como vai ficar depois das mudanças do comissário
     cp["multiplayer"]["ia_nesta_semana"] = list(ia)
     for jid in sorted(ordens):
         j = cp["multiplayer"]["jogadores"][jid]
@@ -726,7 +935,8 @@ def rodar_semana(st, rng=random):
     if not ok:
         nomes = ", ".join(mp["jogadores"][j]["nome"] for j in pend)
         raise ErroLiga(f"Faltam as ordens de: {nomes}. (Política: bloquear – importe ou pule o jogador.)")
-    ativos = jogadores_ativos(st)
+    saindo = _saindo(st)                          # equipes que o comissário encerra nesta semana: sem ordens
+    ativos = [jid for jid in jogadores_ativos(st) if jid not in saindo]
     ordens, ia, repetidas = {}, [], []
     for jid in ativos:
         if jid in mp["recebidas"]:
@@ -745,6 +955,7 @@ def rodar_semana(st, rng=random):
         raise ErroLiga("Equipes abaixo do mínimo de pilotos titulares para a corrida desta semana: "
                        + "; ".join(curtas) + ". (Os jogadores precisam contratar – Mercado > Pilotos – e mandar as "
                        "ordens de novo; os pilotos respondem na hora.)")
+    _aplicar_pendentes(st)                         # equipes que saem e que entram (mudanças do comissário)
     mp["ia_nesta_semana"] = ia
     for jid in ia:
         _dev_inicial_ia(st, mp["jogadores"][jid])

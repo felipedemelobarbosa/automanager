@@ -70,6 +70,10 @@ GUIA_COMISSARIO = [
         "aberta; a tabela de jogadores mostra quem já mandou, a hora e as recusas (com o motivo).",
         "Arquivos recebidos à mão: 'Importar ordens...' ou 'Importar todas de uma pasta...'.",
         "Quem não vai mandar: selecione e 'Pular jogador' (a IA joga a semana dele).",
+        "Mudanças com a liga em andamento: 'Equipes e jogadores...' (ou Arquivo). Adicione um jogador (sempre com "
+        "equipe nova, que ele cria e corre a partir da próxima corrida), encerre uma equipe (de jogador ou da IA: "
+        "pilotos, patrocinadores e peças ficam livres, sem multas, e os pontos ficam na temporada) ou inclua na liga "
+        "uma equipe que não corre (conduzida pela IA). Encerrar e incluir valem ao rodar a próxima semana.",
         "Carreira de diretor de equipe: na janela (semana 40 em diante) os jogadores aceitam ofertas ou se candidatam a vagas; ap"
         "rove ou recuse em 'Mudanças de diretor de equipe...' antes da virada.",
     ]),
