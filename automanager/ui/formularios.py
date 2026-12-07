@@ -314,8 +314,8 @@ class FormGenerico(tk.Frame):
             t = c["t"]
             if t == "grupo":
                 var.set(v is not None)
-            elif t == "bool":
-                var.set(bool(v))
+            elif t == "bool":                      # ausente: o padrão do jogo (campo "padrao"), não desligado
+                var.set(bool(v) if v is not None else bool(c.get("padrao", False)))
             elif t == "atr":
                 var.set(int(v or 0))
             elif t == "aposentadoria":
