@@ -492,6 +492,9 @@ class TelaEvento(tk.Frame):
         """Evento carregado de um jogo salvo: reconstrói a tela no ponto em que parou."""
         s = self.ev.sessao
         self.registrar(f"===== Jogo carregado: {s.nome} =====")
+        if s.tipo == "corrida" and s.terminada and not getattr(s, "classificatoria", False) \
+                and self.ev.resultado_corrida is None:
+            s._finalizar()          # corrida que terminou sem resultado (erro ao fechar, ex.: pontuação como texto)
         for p in self.paineis:
             p.preparar_sessao(s.tipo)
             p.sincronizar()
@@ -507,6 +510,9 @@ class TelaEvento(tk.Frame):
             self.btn_iniciar.configure(state="normal")
             for b in (self.btn_pausa, self.btn_fim, self.btn_prox):
                 b.configure(state="disabled")
+        else:                                   # sessão já terminada: segue para a próxima (ou o resultado final)
+            self.btn_iniciar.configure(state="disabled")
+            self._fim_sessao()
         self.rodando = False
         self._atualizar()
 

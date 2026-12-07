@@ -496,8 +496,7 @@ def carregar_liga(caminho):
         if _hash(st) != soma:
             raise ErroLiga("Checksum do arquivo da liga não confere: o arquivo foi alterado ou corrompido.")
         st["nome_save"] = os.path.splitext(os.path.basename(caminho))[0]
-    from . import carros
-    carros.converter_estado(st)                         # liga antiga: preços da equipe inteira passam a ser por carro
+    state.reparar_estado(st)                            # liga antiga: preços por carro, listas de números
     return st
 
 

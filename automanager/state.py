@@ -390,13 +390,21 @@ def salvar(st, nome, pasta=PASTA_SAVES):
     return caminho
 
 
+def reparar_estado(st):
+    """Ajustes de jogos salvos antigos: listas de números gravadas como texto pelo editor antigo e preços da equipe
+    inteira (passam a ser por carro)."""
+    for c in (st.get("categorias") or {}).values():
+        db.reparar_listas_num(c)
+    from . import carros
+    carros.converter_estado(st)
+
+
 def carregar(caminho, converter=True):
     with open(caminho, encoding="utf-8") as f:
         st = json.load(f)
     if st.get("versao") != VERSAO_SAVE:
         raise db.ErroDatabase("Versão de savegame incompatível.")
     if converter:
-        from . import carros
-        carros.converter_estado(st)               # save antigo: preços da equipe inteira passam a ser por carro
+        reparar_estado(st)
     st["nome_save"] = os.path.splitext(os.path.basename(caminho))[0]
     return st

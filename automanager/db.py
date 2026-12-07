@@ -68,6 +68,56 @@ def resumo_arquivo(caminho):
             "equipes": sum(1 for e in d.get("equipes", []) if e.get("ativa"))}
 
 
+# ---------------------------------------------------------------- reparo de listas de números
+# Campos "lista de números" da categoria e do calendário. O editor antigo (até a v0.19) gravava esses campos como
+# texto ("20, 16, 14"); a cada nova gravação o texto ganhava ", " entre cada caractere. reparar_listas_num desfaz
+# isso ao abrir a database ou um jogo salvo.
+LISTAS_NUM_CATEGORIA = (
+    ("pontuacao", "posicoes"), ("regras", "renda_tv", "fator_por_posicao_campeonato"),
+    ("regras", "lastro_por_posicao"), ("regras", "batida_grave", "lesao_corridas"),
+    ("regras", "batida_grave", "lesao_perda_atributos"), ("regras", "evolucao_fornecedores", "novo_modelo"),
+    ("regulamento", "perda_grande_mudanca"), ("regulamento", "aumento_importancia_carro"),
+    ("regulamento", "limite_duracao"), ("regulamento", "limite_pontos_por_temporada"))
+LISTAS_NUM_CALENDARIO = ("anos_entrada", "anos_saida")
+
+
+def texto_para_lista_num(texto):
+    """'20, 16, 14' (ou o mesmo texto regravado com ', ' entre cada caractere) -> [20, 16, 14]. None se não der."""
+    s = texto.strip()
+    while len(s) >= 4 and len(s) % 3 == 1 and set(s[1::3]) == {","} and set(s[2::3]) == {" "} and "," in s[0::3]:
+        s = s[0::3]
+    try:
+        return [float(x) if "." in x else int(x) for x in s.replace(";", ",").split(",") if x.strip()]
+    except ValueError:
+        return None
+
+
+def _reparar_campo(pai, chave):
+    if isinstance(pai, dict) and isinstance(pai.get(chave), str):
+        lista = texto_para_lista_num(pai[chave])
+        if lista is not None:
+            pai[chave] = lista
+            return 1
+    return 0
+
+
+def reparar_listas_num(dados):
+    """Converte para lista de números os campos gravados como texto (ver acima). Retorna quantos foram reparados.
+    `dados`: arquivo da database ({"categoria", "calendario", ...})."""
+    n = 0
+    cat = dados.get("categoria") if isinstance(dados, dict) else None
+    if isinstance(cat, dict):
+        for caminho in LISTAS_NUM_CATEGORIA:
+            pai = cat
+            for k in caminho[:-1]:
+                pai = pai.get(k) if isinstance(pai, dict) else None
+            n += _reparar_campo(pai, caminho[-1])
+    for ev in (dados.get("calendario") or []) if isinstance(dados, dict) else []:
+        for k in LISTAS_NUM_CALENDARIO:
+            n += _reparar_campo(ev, k)
+    return n
+
+
 # ---------------------------------------------------------------- leitura
 def carregar_arquivo(caminho, validar=True, avisos=None):
     """Lê um arquivo da database. Arquivo antigo (preços da equipe inteira) é convertido para preços por carro;
@@ -78,6 +128,7 @@ def carregar_arquivo(caminho, validar=True, avisos=None):
     except (OSError, json.JSONDecodeError) as e:
         raise ErroDatabase(f"Não foi possível ler {os.path.basename(caminho)}: {e}") from e
     if isinstance(dados, dict):
+        reparar_listas_num(dados)
         from . import carros
         m = carros.converter_dados(dados)
         if m > 1 and avisos is not None:
