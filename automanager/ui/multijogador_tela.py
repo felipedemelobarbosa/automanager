@@ -229,7 +229,10 @@ class TelaComissario(tk.Frame):
         w.Botao(b, "Pular jogador (IA nesta semana)", self.pular, padx=6).pack(side="left", padx=4)
         w.Botao(b, "Exportar arquivo para os jogadores...", self.exportar, padx=6).pack(side="left")
         w.Botao(b, "Exportar para HTML...", self.exportar_html, padx=6).pack(side="left", padx=4)
+        b = tk.Frame(g)                                  # segunda linha: a liga (equipes, editor, diretores)
+        b.pack(fill="x", pady=(0, 4))
         w.Botao(b, "Equipes e jogadores...", self.equipes_liga, padx=6).pack(side="left")
+        w.Botao(b, "Editor do jogo...", self.editor_jogo, padx=6).pack(side="left", padx=4)
         self.b_tecnicos = w.Botao(b, "Mudanças de diretor de equipe...", self.tecnicos, padx=6)
         if st.get("carreira_tecnico"):
             self.b_tecnicos.pack(side="left")
@@ -294,6 +297,7 @@ class TelaComissario(tk.Frame):
         arq.add_command(label="Política para ordens ausentes...", command=self.politica)
         arq.add_command(label="Calendário da próxima temporada...", command=self.calendario_proximo)
         arq.add_command(label="Equipes e jogadores...", command=self.equipes_liga)
+        arq.add_command(label="Editor do jogo...", command=self.editor_jogo)
         arq.add_separator()
         arq.add_command(label="Fechar liga", command=app.fechar_jogo)
         mb.add_cascade(label="Arquivo", menu=arq, underline=0)
@@ -367,6 +371,14 @@ class TelaComissario(tk.Frame):
     def equipes_liga(self):
         JanelaEquipesLiga(self, self.st).modal()
         self.salvar()
+        self.atualizar()
+
+    def editor_jogo(self):
+        from .editor_liga_tela import JanelaEditorLiga
+        if JanelaEditorLiga(self, self.st).modal():
+            if self.pasta():
+                self._publicar()                   # vale na hora: os jogadores recebem no arquivo da liga
+            self.salvar()
         self.atualizar()
 
     def tecnicos(self):

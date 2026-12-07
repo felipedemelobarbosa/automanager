@@ -453,6 +453,7 @@ class FormGenerico(tk.Frame):
             except ValueError:
                 return False, "use ano: treino / corrida; separados por ponto e vírgula"
             return True, out
+        if t == "lista_num":
             try:
                 return True, [float(x) if "." in x else int(x) for x in bruto.replace(";", ",").split(",") if x.strip()]
             except ValueError:

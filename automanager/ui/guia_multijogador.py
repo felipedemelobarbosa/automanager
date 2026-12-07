@@ -74,6 +74,9 @@ GUIA_COMISSARIO = [
         "equipe nova, que ele cria e corre a partir da próxima corrida), encerre uma equipe (de jogador ou da IA: "
         "pilotos, patrocinadores e peças ficam livres, sem multas, e os pontos ficam na temporada) ou inclua na liga "
         "uma equipe que não corre (conduzida pela IA). Encerrar e incluir valem ao rodar a próxima semana.",
+        "Editor do jogo... (ou Arquivo): os formulários do editor da database sobre a liga em andamento, uma categoria "
+        "por vez, mais os resultados da temporada (pontos, posições, corrida cancelada). Tudo pode ser mudado, criado ou "
+        "excluído; 'Gravar no jogo' vale na hora, sem notícia, e os jogadores recebem no próximo arquivo da liga.",
         "Carreira de diretor de equipe: na janela (semana 40 em diante) os jogadores aceitam ofertas ou se candidatam a vagas; ap"
         "rove ou recuse em 'Mudanças de diretor de equipe...' antes da virada.",
     ]),

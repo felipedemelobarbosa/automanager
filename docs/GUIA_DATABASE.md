@@ -70,6 +70,23 @@ Sub-tabs: General, Rules, Regulations, Points and pit stops, Tyres, Weather, Eve
 Market and economy, Weighting, Track map, Simulation and **Advanced (tree)**: every setting of the series as
 a tree (double-click a value to edit). Settings that have no form field are edited there (section 11).
 
+### Game editor (multiplayer commissioner)
+
+Commissioner screen > **Game editor...** (also File > Game editor...) opens these same tabs and forms on the
+running league, one series at a time, plus a **Results** tab. It edits the save, not the database files.
+
+- Everything the database editor edits can be changed, added or deleted; **Save to game** takes effect at once and
+  reaches the players in the next league file, with no news item.
+- IDs of existing records do not change (new and duplicated records get their own). Drivers shown: those under
+  contract in the series and the free ones.
+- Teams: **Current cash (USD)** is the team's money now (`financas.caixa`) instead of the starting cash. Deleting or
+  deactivating a team ends it, as in Teams and players: drivers, sponsors and parts become free with no fines,
+  customers lose the supply, its player leaves the league, the points stay. Its own chassis and engines go with a
+  deleted team. Before saving, the editor lists these knock-on changes.
+- Category: only what you change is applied (the defaults the tab fills in when it opens are not).
+- Results: position, points and status of each driver, removing a driver from a result, and **Race cancelled**
+  (does not count). The championship is recalculated; money already paid (prizes, salaries) is not.
+
 ---
 
 ## 3. Category – General
@@ -521,3 +538,4 @@ Not in the forms; edit them in **Advanced (tree)** or in the file (default in br
 | 2026-12-01 | Prices per car: chassis/engine prices and sponsor amounts are for one car (`regras.precos_por_carro`; older files and saves are divided by the maximum cars per team when opened; sample database converted). New `regras.cobranca_partes` (per car × cars that started, or per team), `regras.patrocinio_por` (team, or one sponsor per car with `contrato.carro`) and `regras.patrocinadores_por_carro` (3). The AI's prize forecast is per car. |
 | 2026-12-02 | Packaged game: the Windows `.zip`, macOS `.dmg` and Linux `.tar.gz` ship the `database` folder next to the program, and the game uses that folder (portable mode) when it can write there; otherwise (and for the `.deb`) the user folder, as before. |
 | 2026-12-03 | Fix: a blank Chassis and engine charge or Sponsorship choice (saved by the editor as empty) no longer fails the check; blank = the default (per car / team). |
+| 2026-12-07 | Multiplayer: the commissioner's **Game editor** (section 2) edits the running league with the editor's forms (all settings, add and delete, plus results), applied at once and silently. Fix: the calendar's "Years it joins / leaves the calendar" (`anos_entrada`, `anos_saida`) were saved by the editor as text instead of a list of years. |

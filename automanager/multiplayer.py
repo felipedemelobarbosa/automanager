@@ -389,7 +389,7 @@ def _dono(st, cid, parte, info):
     return fab.get("equipe") if fab.get("tipo") == "equipe" else None
 
 
-def _encerrar_agora(st, cid, eid):
+def _encerrar_agora(st, cid, eid, avisar=True):
     """A equipe sai da liga: pilotos, patrocinadores e peças compradas ficam livres (sem multa); quem comprava o
     chassis/motor dela perde o fornecimento e pode fechar outro sem multa. Os pontos ficam na temporada."""
     c = st["categorias"][cid]
@@ -437,7 +437,7 @@ def _encerrar_agora(st, cid, eid):
                         outra[parte] = None
                     else:
                         outra.pop(chave)
-                    if outra.get("ativa"):
+                    if outra.get("ativa") and avisar:
                         state.noticia(st, f"{outra['nome']} perde o fornecimento de {parte} da {eq['nome']}, que "
                                           f"saiu da liga: pode fechar outro contrato sem multa.", cid,
                                       "usuario" if state.eh_humana(st, cid, outra["id"]) else "contrato",
@@ -448,9 +448,10 @@ def _encerrar_agora(st, cid, eid):
         mp.get("recebidas", {}).pop(jid, None)
         if jid in mp.get("pular", []):
             mp["pular"].remove(jid)
-        state.noticia(st, f"A {eq['nome']} de {j['nome']} sai da liga {mp['nome']}: a equipe é encerrada e os "
-                          f"pilotos e patrocinadores ficam livres.", cid, "usuario", equipe=eid)
-    else:
+        if avisar:
+            state.noticia(st, f"A {eq['nome']} de {j['nome']} sai da liga {mp['nome']}: a equipe é encerrada e os "
+                              f"pilotos e patrocinadores ficam livres.", cid, "usuario", equipe=eid)
+    elif avisar:
         state.noticia(st, f"A {eq['nome']} sai da liga {mp['nome']}: a equipe é encerrada e os pilotos e "
                           f"patrocinadores ficam livres.", cid, "equipe")
 
